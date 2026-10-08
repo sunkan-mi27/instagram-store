@@ -16,7 +16,7 @@ const sparkles = Array.from({ length: 16 }, (_, i) => ({
   size: 2 + (i % 3),
 }));
 
-export default function LiveBackground() {
+export default function LiveBackground({ calm = false }) {
   const [wantVideo] = useState(canPlayVideo);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -41,7 +41,7 @@ export default function LiveBackground() {
         />
       ))}
 
-      {wantVideo && !failed && (
+      {wantVideo && !calm && !failed && (
         <video
           src="/bg.mp4"
           autoPlay
