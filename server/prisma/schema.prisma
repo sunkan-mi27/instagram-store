@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model Seller {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String    @unique
+  password  String
+  products  Product[]
+  createdAt DateTime  @default(now())
+}
+
+model Product {
+  id          Int       @id @default(autoincrement())
+  slug        String    @unique
+  name        String
+  description String?
+  price       Int
+  images      String[]
+  isActive    Boolean   @default(true)
+  sellerId    Int
+  seller      Seller    @relation(fields: [sellerId], references: [id])
+  variants    Variant[]
+  createdAt   DateTime  @default(now())
+}
+
+model Variant {
+  id        Int         @id @default(autoincrement())
+  productId Int
+  product   Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size      String
+  color     String
+  stock     Int         @default(0)
+  items     OrderItem[]
+
+  @@unique([productId, size, color])
+}
+
+model Order {
+  id            Int         @id @default(autoincrement())
+  reference     String      @unique
+  customerName  String
+  customerPhone String
+  customerEmail String?
+  address       String
+  city          String
+  state         String
+  total         Int
+  status        OrderStatus @default(PENDING)
+  items         OrderItem[]
+  createdAt     DateTime    @default(now())
+}
+
+model OrderItem {
+  id          Int     @id @default(autoincrement())
+  orderId     Int
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId   Int
+  variant     Variant @relation(fields: [variantId], references: [id])
+  productName String
+  size        String
+  color       String
+  quantity    Int
+  unitPrice   Int
+}

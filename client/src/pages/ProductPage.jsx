@@ -1,0 +1,257 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { motion, useReducedMotion } from "motion/react";
+import { API } from "../lib/api";
+import { BRAND } from "../lib/brand";
+
+const ease = [0.22, 1, 0.36, 1];
+const list = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.12, delayChildren: 0.8 } },
+};
+const item = {
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.7, ease } },
+};
+
+function Chip({ label, active, disabled, onClick, group }) {
+  return (
+    <motion.button
+      whileTap={{ scale: 0.94 }}
+      disabled={disabled}
+      onClick={onClick}
+      className={`relative rounded-full border border-white/15 px-5 py-2.5 text-sm font-medium ${
+        disabled ? "line-through opacity-30" : ""
+      }`}
+    >
+      {active && (
+        <motion.span
+          layoutId={`pill-${group}`}
+          className="foil absolute inset-0 rounded-full"
+          transition={{ type: "spring", stiffness: 400, damping: 32 }}
+        />
+      )}
+      <span className={`relative ${active ? "text-night" : "text-ivory/85"}`}>
+        {label}
+      </span>
+    </motion.button>
+  );
+}
+
+export default function ProductPage() {
+  const { slug } = useParams();
+  const reduce = useReducedMotion();
+  const [product, setProduct] = useState(null);
+  const [error, setError] = useState("");
+  const [size, setSize] = useState("");
+  const [color, setColor] = useState("");
+  const [qty, setQty] = useState(1);
+
+  useEffect(() => {
+    fetch(`${API}/api/products/public/${slug}`)
+      .then((r) => {
+        if (!r.ok)
+          throw new Error(
+            "We couldn't find this piece. Check the link or message the seller on Instagram.",
+          );
+        return r.json();
+      })
+      .then(setProduct)
+      .catch((e) => setError(e.message));
+  }, [slug]);
+
+  if (error)
+    return (
+      <p className="mx-auto max-w-sm p-10 text-center text-ivory/80">{error}</p>
+    );
+  if (!product)
+    return (
+      <div className="mx-auto max-w-md p-6">
+        <div className="foil aspect-[4/5] rounded-[2.5rem] opacity-20" />
+      </div>
+    );
+
+  const sizes = [...new Set(product.variants.map((v) => v.size))];
+  const colors = [...new Set(product.variants.map((v) => v.color))];
+  const available = (s, c) =>
+    product.variants.some(
+      (v) => (!s || v.size === s) && (!c || v.color === c) && v.stock > 0,
+    );
+  const selected = product.variants.find(
+    (v) => v.size === size && v.color === color,
+  );
+  const ready = !product.soldOut && selected && selected.stock > 0;
+  const maxQty = selected?.stock || 1;
+  const shownQty = Math.min(qty, maxQty);
+
+  const buttonLabel = product.soldOut
+    ? "Sold out"
+    : !size || !color
+      ? "Choose size and color"
+      : !ready
+        ? "Not available"
+        : "Buy this item";
+
+  return (
+    <main className="mx-auto min-h-screen max-w-md pb-36">
+      <header className="px-6 pb-4 pt-8 text-center">
+        <p className="foil foil-text font-display text-3xl font-bold">
+          {BRAND}
+        </p>
+      </header>
+      {/* Photo */}
+      <motion.div
+        initial={reduce ? false : { clipPath: "inset(0 0 100% 0)" }}
+        animate={{ clipPath: "inset(0 0 0% 0)" }}
+        transition={{ duration: 1, ease }}
+        className="relative mx-4 aspect-[4/5] overflow-hidden rounded-[2rem] shadow-2xl shadow-2xl shadow-black/50"
+      >
+        {product.images[0] ? (
+          <motion.img
+            src={product.images[0]}
+            alt={product.name}
+            initial={reduce ? false : { scale: 1.15 }}
+            animate={{ scale: 1 }}
+            transition={{ duration: 1.6, ease }}
+            className={`h-full w-full object-cover ${product.soldOut ? "grayscale" : ""}`}
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-plum via-[#4a1d7a] to-night">
+            <span className="foil foil-text font-display text-[9rem] leading-none">
+              {product.name[0]}
+            </span>
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-night/70 via-transparent to-transparent" />
+        {product.soldOut && (
+          <span className="absolute left-5 top-5 rounded-full bg-night/80 px-4 py-1.5 text-sm font-semibold backdrop-blur">
+            Sold out
+          </span>
+        )}
+      </motion.div>
+
+      {/* Details */}
+      <motion.section
+        variants={list}
+        initial={reduce ? false : "hidden"}
+        animate="show"
+        className="relative mx-4 mt-4 rounded-[2rem] bg-night/70 px-6 pb-8 pt-8"
+      >
+        <motion.h1
+          variants={item}
+          className="font-display text-4xl font-bold leading-tight"
+        >
+          {product.name}
+        </motion.h1>
+        <motion.p
+          variants={item}
+          className="foil foil-text font-display mt-1 text-4xl font-bold"
+        >
+          ₦{product.price.toLocaleString()}
+        </motion.p>
+        {product.description && (
+          <motion.p variants={item} className="mt-3 text-ivory/70">
+            {product.description}
+          </motion.p>
+        )}
+
+        {product.soldOut ? (
+          <motion.p
+            variants={item}
+            className="mt-8 rounded-2xl border border-white/10 p-5 text-ivory/80"
+          >
+            This piece has found its owner. Message the seller on Instagram to
+            ask about the next one.
+          </motion.p>
+        ) : (
+          <>
+            <motion.p variants={item} className="mt-8 text-sm text-ivory/60">
+              Size
+            </motion.p>
+            <motion.div variants={item} className="mt-2 flex flex-wrap gap-2">
+              {sizes.map((s) => (
+                <Chip
+                  key={s}
+                  group="size"
+                  label={s}
+                  active={size === s}
+                  disabled={!available(s, color)}
+                  onClick={() => setSize(s)}
+                />
+              ))}
+            </motion.div>
+
+            <motion.p variants={item} className="mt-6 text-sm text-ivory/60">
+              Color
+            </motion.p>
+            <motion.div variants={item} className="mt-2 flex flex-wrap gap-2">
+              {colors.map((c) => (
+                <Chip
+                  key={c}
+                  group="color"
+                  label={c}
+                  active={color === c}
+                  disabled={!available(size, c)}
+                  onClick={() => setColor(c)}
+                />
+              ))}
+            </motion.div>
+
+            {selected && selected.stock > 0 && selected.stock <= 3 && (
+              <p className="mt-4 text-sm font-medium text-rose">
+                Only {selected.stock} left
+              </p>
+            )}
+
+            <motion.div
+              variants={item}
+              className="mt-6 flex items-center gap-5"
+            >
+              <motion.button
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setQty(Math.max(1, shownQty - 1))}
+                className="h-10 w-10 rounded-full border border-white/15 text-lg"
+              >
+                −
+              </motion.button>
+              <motion.span
+                key={shownQty}
+                initial={{ y: 8, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                className="w-6 text-center text-xl"
+              >
+                {shownQty}
+              </motion.span>
+              <motion.button
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setQty(Math.min(maxQty, shownQty + 1))}
+                className="h-10 w-10 rounded-full border border-white/15 text-lg"
+              >
+                +
+              </motion.button>
+            </motion.div>
+          </>
+        )}
+      </motion.section>
+
+      {/* Buy bar */}
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-white/10 bg-night/80 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-md items-center gap-4 px-6 py-4">
+          <div>
+            <p className="text-xs text-ivory/60">Total</p>
+            <p className="font-display text-xl font-bold">
+              ₦{(product.price * shownQty).toLocaleString()}
+            </p>
+          </div>
+          <motion.button
+            whileTap={{ scale: 0.97 }}
+            disabled={!ready}
+            className="foil flex-1 rounded-full py-3.5 font-semibold text-night disabled:opacity-40 disabled:[animation:none]"
+          >
+            {buttonLabel}
+          </motion.button>
+        </div>
+      </div>
+    </main>
+  );
+}
