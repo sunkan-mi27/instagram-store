@@ -1,0 +1,76 @@
+import { z } from "zod";
+
+// Photos must come from our own Cloudinary account
+const imagePrefix = () =>
+  process.env.CLOUDINARY_CLOUD_NAME
+    ? `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/`
+    : "https://res.cloudinary.com/";
+
+const name = z.string().trim().min(2, "Name is too short").max(80, "Name is too long");
+const description = z.string().trim().max(1000, "Description is too long");
+const price = z.coerce
+  .number()
+  .int("Price must be a whole number of naira")
+  .min(100, "Price must be at least ₦100")
+  .max(10_000_000, "Price is too high");
+const images = z
+  .array(z.string().refine((u) => u.startsWith(imagePrefix()), "Photos must be uploaded through the app"))
+  .max(5, "Maximum 5 photos");
+
+const variant = z.object({
+  size: z.string().trim().min(1, "Every row needs a size").max(20, "Size is too long"),
+  color: z.string().trim().min(1, "Every row needs a color").max(30, "Color is too long"),
+  stock: z.coerce
+    .number()
+    .int("Quantity must be a whole number")
+    .min(0, "Quantity can't be negative")
+    .max(100000, "Quantity is too high"),
+});
+
+const hasNoDuplicates = (rows) =>
+  new Set(rows.map((r) => `${r.size}|${r.color}`.toLowerCase())).size === rows.length;
+const DUPLICATE_MESSAGE = "Two rows have the same size and color. Combine them into one row.";
+
+export const createProductSchema = z
+  .object({
+    name,
+    description: description.optional(),
+    price,
+    images: images.default([]),
+    variants: z
+      .array(variant)
+      .min(1, "Add at least one size and color")
+      .max(60, "Too many size and color rows"),
+  })
+  .refine((p) => hasNoDuplicates(p.variants), { message: DUPLICATE_MESSAGE, path: ["variants"] });
+
+// For edits: every field is optional. A row with an id updates that row. A row without one is new.
+export const updateProductSchema = z
+  .object({
+    name: name.optional(),
+    description: description.nullable().optional(),
+    price: price.optional(),
+    images: images.optional(),
+    isActive: z.boolean().optional(),
+    variants: z
+      .array(variant.extend({ id: z.number().int().positive().optional() }))
+      .max(60, "Too many size and color rows")
+      .optional(),
+  })
+  .refine((p) => !p.variants || hasNoDuplicates(p.variants), {
+    message: DUPLICATE_MESSAGE,
+    path: ["variants"],
+  });
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(2, "Name is too short").max(60, "Name is too long"),
+  email: z.string().trim().toLowerCase().email("Enter a valid email").max(120, "Email is too long"),
+  password: z.string().min(8, "Password must be at least 8 characters").max(100, "Password is too long"),
+});
+
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().max(120),
+  password: z.string().min(1).max(100),
+});
+
+export const firstError = (error) => error.issues[0]?.message ?? "Invalid request";

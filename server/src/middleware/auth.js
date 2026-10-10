@@ -6,7 +6,9 @@ export function requireAuth(req, res, next) {
     return res.status(401).json({ message: "Please log in" });
   }
   try {
-    const payload = jwt.verify(header.split(" ")[1], process.env.JWT_SECRET);
+    const payload = jwt.verify(header.split(" ")[1], process.env.JWT_SECRET, {
+      algorithms: ["HS256"],
+    });
     req.sellerId = payload.id;
     next();
   } catch {

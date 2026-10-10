@@ -5,6 +5,7 @@ import ProductPage from "./pages/ProductPage";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import NewProduct from "./pages/NewProduct";
+import EditProduct from "./pages/EditProduct";
 
 export default function App() {
   const { pathname } = useLocation();
@@ -29,6 +30,14 @@ export default function App() {
           element={
             <RequireAuth>
               <NewProduct />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/seller/edit/:id"
+          element={
+            <RequireAuth>
+              <EditProduct />
             </RequireAuth>
           }
         />
