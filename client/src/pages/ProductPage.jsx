@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { API } from "../lib/api";
 import { BRAND } from "../lib/brand";
 import usePageTitle from "../hooks/usePageTitle";
+import CheckoutSheet from "../components/CheckoutSheet";
 
 const ease = [0.22, 1, 0.36, 1];
 const list = {
@@ -15,14 +16,14 @@ const item = {
   show: { opacity: 1, y: 0, transition: { duration: 0.7, ease } },
 };
 
-function Chip({ label, active, disabled, onClick, group, thumb }) {
+function Chip({ label, active, disabled, dim, onClick, group, thumb }) {
   return (
     <motion.button
       whileTap={{ scale: 0.94 }}
       disabled={disabled}
       onClick={onClick}
       className={`relative rounded-full border border-white/15 px-5 py-2.5 text-sm font-medium ${
-        disabled ? "line-through opacity-30" : ""
+        disabled ? "line-through opacity-30" : dim ? "opacity-60" : ""
       }`}
     >
       {active && (
@@ -57,6 +58,7 @@ export default function ProductPage() {
   const [color, setColor] = useState("");
   const [qty, setQty] = useState(1);
   const [picked, setPicked] = useState(null); // a thumbnail the customer tapped
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   usePageTitle(product?.name);
 
@@ -69,7 +71,13 @@ export default function ProductPage() {
           );
         return r.json();
       })
-      .then(setProduct)
+      .then((p) => {
+        setProduct(p);
+        const onlySizes = [...new Set(p.variants.map((v) => v.size))];
+        const onlyColors = [...new Set(p.variants.map((v) => v.color))];
+        if (onlySizes.length === 1) setSize(onlySizes[0]);
+        if (onlyColors.length === 1) setColor(onlyColors[0]);
+      })
       .catch((e) => setError(e.message));
   }, [slug]);
 
@@ -86,10 +94,31 @@ export default function ProductPage() {
 
   const sizes = [...new Set(product.variants.map((v) => v.size))];
   const colors = [...new Set(product.variants.map((v) => v.color))];
-  const available = (s, c) =>
-    product.variants.some(
-      (v) => (!s || v.size === s) && (!c || v.color === c) && v.stock > 0,
-    );
+  // A size/color is only locked when it is out of stock in every combination
+  const sizeInStock = (s) =>
+    product.variants.some((v) => v.size === s && v.stock > 0);
+  const colorInStock = (c) =>
+    product.variants.some((v) => v.color === c && v.stock > 0);
+  const stockOf = (s, c) =>
+    product.variants.find((v) => v.size === s && v.color === c)?.stock ?? 0;
+
+  // Picking a size or color moves the other one if that combination is not in stock
+  function pickSize(s) {
+    setSize(s);
+    setPicked(null);
+    if (color && stockOf(s, color) <= 0) {
+      const alt = product.variants.find((v) => v.size === s && v.stock > 0);
+      if (alt) setColor(alt.color);
+    }
+  }
+  function pickColor(c) {
+    setColor(c);
+    setPicked(null);
+    if (size && stockOf(size, c) <= 0) {
+      const alt = product.variants.find((v) => v.color === c && v.stock > 0);
+      if (alt) setSize(alt.size);
+    }
+  }
   const selected = product.variants.find(
     (v) => v.size === size && v.color === color,
   );
@@ -111,208 +140,227 @@ export default function ProductPage() {
         : "Buy this item";
 
   return (
-    <main className="mx-auto min-h-screen max-w-md pb-36">
+    <main className="mx-auto min-h-screen max-w-md pb-36 md:max-w-5xl">
       <header className="px-6 pb-4 pt-8 text-center">
         <p className="foil foil-text font-display text-3xl font-bold">
           {BRAND}
         </p>
       </header>
-      {/* Photo */}
-      <motion.div
-        initial={reduce ? false : { clipPath: "inset(0 0 100% 0)" }}
-        animate={{ clipPath: "inset(0 0 0% 0)" }}
-        transition={{ duration: 1, ease }}
-        className="relative mx-4 aspect-[4/5] overflow-hidden rounded-[2rem] shadow-2xl shadow-black/50"
-      >
-        {mainImage ? (
-          <AnimatePresence initial={false}>
-            <motion.img
-              key={mainImage}
-              src={mainImage}
-              alt={color ? `${product.name} in ${color}` : product.name}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.45 }}
-              className={`absolute inset-0 h-full w-full object-cover ${product.soldOut ? "grayscale" : ""}`}
-            />
-          </AnimatePresence>
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-plum via-[#4a1d7a] to-night">
-            <span className="foil foil-text font-display text-[9rem] leading-none">
-              {product.name[0]}
-            </span>
-          </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-night/70 via-transparent to-transparent" />
-        {!product.soldOut && hasPick && (
-          <div className="absolute inset-x-4 bottom-4 flex flex-wrap gap-2">
-            {size && (
-              <span className="rounded-full bg-night/80 px-3 py-1 text-xs font-medium backdrop-blur">
-                Size {size}
+      <div className="md:grid md:grid-cols-2 md:items-start md:gap-10 md:px-6">
+        {/* Left: photo */}
+        <div className="md:sticky md:top-6">
+          <motion.div
+            initial={reduce ? false : { clipPath: "inset(0 0 100% 0)" }}
+            animate={{ clipPath: "inset(0 0 0% 0)" }}
+            transition={{ duration: 1, ease }}
+            className="relative mx-4 aspect-[4/5] overflow-hidden rounded-[2rem] md:mx-0 md:max-h-[78vh] shadow-2xl shadow-black/50"
+          >
+            {mainImage ? (
+              <AnimatePresence initial={false}>
+                <motion.img
+                  key={mainImage}
+                  src={mainImage}
+                  alt={color ? `${product.name} in ${color}` : product.name}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.45 }}
+                  className={`absolute inset-0 h-full w-full object-cover ${product.soldOut ? "grayscale" : ""}`}
+                />
+              </AnimatePresence>
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-plum via-[#4a1d7a] to-night">
+                <span className="foil foil-text font-display text-[9rem] leading-none">
+                  {product.name[0]}
+                </span>
+              </div>
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-night/70 via-transparent to-transparent" />
+            {!product.soldOut && hasPick && (
+              <div className="absolute inset-x-4 bottom-4 flex flex-wrap gap-2">
+                {size && (
+                  <span className="rounded-full bg-night/80 px-3 py-1 text-xs font-medium backdrop-blur">
+                    Size {size}
+                  </span>
+                )}
+                {color && (
+                  <span className="rounded-full bg-night/80 px-3 py-1 text-xs font-medium backdrop-blur">
+                    {color}
+                  </span>
+                )}
+                {size && color && (
+                  <span className="rounded-full bg-night/80 px-3 py-1 text-xs font-medium backdrop-blur">
+                    Qty {shownQty}
+                  </span>
+                )}
+              </div>
+            )}
+            {product.soldOut && (
+              <span className="absolute left-5 top-5 rounded-full bg-night/80 px-4 py-1.5 text-sm font-semibold backdrop-blur">
+                Sold out
               </span>
             )}
-            {color && (
-              <span className="rounded-full bg-night/80 px-3 py-1 text-xs font-medium backdrop-blur">
-                {color}
-              </span>
-            )}
-            {size && color && (
-              <span className="rounded-full bg-night/80 px-3 py-1 text-xs font-medium backdrop-blur">
-                Qty {shownQty}
-              </span>
-            )}
-          </div>
-        )}
-        {product.soldOut && (
-          <span className="absolute left-5 top-5 rounded-full bg-night/80 px-4 py-1.5 text-sm font-semibold backdrop-blur">
-            Sold out
-          </span>
-        )}
-      </motion.div>
+          </motion.div>
 
-      {product.images.length > 1 && (
-        <div className="mx-4 mt-3 flex gap-2 overflow-x-auto">
-          {product.images.map((url) => (
-            <button
-              key={url}
-              onClick={() => setPicked(url)}
-              className={`h-16 w-14 shrink-0 overflow-hidden rounded-xl border ${
-                mainImage === url ? "border-gold" : "border-white/15"
-              }`}
-            >
-              <img src={url} alt="" className="h-full w-full object-cover" />
-            </button>
-          ))}
+          {product.images.length > 1 && (
+            <div className="mx-4 mt-3 flex gap-2 overflow-x-auto md:mx-0">
+              {product.images.map((url) => (
+                <button
+                  key={url}
+                  onClick={() => setPicked(url)}
+                  className={`h-16 w-14 shrink-0 overflow-hidden rounded-xl border ${
+                    mainImage === url ? "border-gold" : "border-white/15"
+                  }`}
+                >
+                  <img
+                    src={url}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-      )}
 
-      {/* Details */}
-      <motion.section
-        variants={list}
-        initial={reduce ? false : "hidden"}
-        animate="show"
-        className="relative mx-4 mt-4 rounded-[2rem] bg-night/70 px-6 pb-8 pt-8"
-      >
-        <motion.h1
-          variants={item}
-          className="font-display text-4xl font-bold leading-tight"
+        {/* Right: choices */}
+        <motion.section
+          variants={list}
+          initial={reduce ? false : "hidden"}
+          animate="show"
+          className="relative mx-4 mt-4 rounded-[2rem] bg-night/70 px-6 pb-8 pt-8 md:mx-0 md:mt-0"
         >
-          {product.name}
-        </motion.h1>
-        <motion.p
-          variants={item}
-          className="foil foil-text font-display mt-1 text-4xl font-bold"
-        >
-          ₦{product.price.toLocaleString()}
-        </motion.p>
-        {product.description && (
-          <motion.p variants={item} className="mt-3 text-ivory/70">
-            {product.description}
-          </motion.p>
-        )}
-
-        {product.soldOut ? (
+          <motion.h1
+            variants={item}
+            className="font-display text-4xl font-bold leading-tight"
+          >
+            {product.name}
+          </motion.h1>
           <motion.p
             variants={item}
-            className="mt-8 rounded-2xl border border-white/10 p-5 text-ivory/80"
+            className="foil foil-text font-display mt-1 text-4xl font-bold"
           >
-            This piece has found its owner. Message the seller on Instagram to
-            ask about the next one.
+            ₦{product.price.toLocaleString()}
           </motion.p>
-        ) : (
-          <>
-            <motion.p variants={item} className="mt-8 text-sm text-ivory/60">
-              Size
+          {product.description && (
+            <motion.p variants={item} className="mt-3 text-ivory/70">
+              {product.description}
             </motion.p>
-            <motion.div variants={item} className="mt-2 flex flex-wrap gap-2">
-              {sizes.map((s) => (
-                <Chip
-                  key={s}
-                  group="size"
-                  label={s}
-                  active={size === s}
-                  disabled={!available(s, color)}
-                  onClick={() => setSize(s)}
-                />
-              ))}
-            </motion.div>
+          )}
 
-            <motion.p variants={item} className="mt-6 text-sm text-ivory/60">
-              Color
-            </motion.p>
-            <motion.div variants={item} className="mt-2 flex flex-wrap gap-2">
-              {colors.map((c) => (
-                <Chip
-                  key={c}
-                  group="color"
-                  label={c}
-                  active={color === c}
-                  thumb={product.colorImages?.[c.toLowerCase()]}
-                  disabled={!available(size, c)}
-                  onClick={() => {
-                    setColor(c);
-                    setPicked(null);
-                  }}
-                />
-              ))}
-            </motion.div>
-
-            {hasPick && (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-6 rounded-2xl border border-gold/30 bg-white/5 p-4 text-sm"
-              >
-                <p className="text-ivory/60">Your pick</p>
-                <p className="mt-1 font-medium">
-                  {[size && `Size ${size}`, color, `Qty ${shownQty}`]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </motion.div>
-            )}
-
-            {selected && selected.stock > 0 && selected.stock <= 3 && (
-              <p className="mt-4 text-sm font-medium text-rose">
-                Only {selected.stock} left
-              </p>
-            )}
-
-            <motion.div
+          {product.soldOut ? (
+            <motion.p
               variants={item}
-              className="mt-6 flex items-center gap-5"
+              className="mt-8 rounded-2xl border border-white/10 p-5 text-ivory/80"
             >
-              <motion.button
-                whileTap={{ scale: 0.9 }}
-                onClick={() => setQty(Math.max(1, shownQty - 1))}
-                className="h-10 w-10 rounded-full border border-white/15 text-lg"
+              This piece has found its owner. Message the seller on Instagram to
+              ask about the next one.
+            </motion.p>
+          ) : (
+            <>
+              <motion.p variants={item} className="mt-8 text-sm text-ivory/60">
+                Size
+              </motion.p>
+              <motion.div variants={item} className="mt-2 flex flex-wrap gap-2">
+                {sizes.map((s) => (
+                  <Chip
+                    key={s}
+                    group="size"
+                    label={s}
+                    active={size === s}
+                    disabled={!sizeInStock(s)}
+                    dim={Boolean(color) && stockOf(s, color) <= 0}
+                    onClick={() => pickSize(s)}
+                  />
+                ))}
+              </motion.div>
+
+              <motion.p variants={item} className="mt-6 text-sm text-ivory/60">
+                Color
+              </motion.p>
+              <motion.div variants={item} className="mt-2 flex flex-wrap gap-2">
+                {colors.map((c) => (
+                  <Chip
+                    key={c}
+                    group="color"
+                    label={c}
+                    active={color === c}
+                    thumb={product.colorImages?.[c.toLowerCase()]}
+                    disabled={!colorInStock(c)}
+                    dim={Boolean(size) && stockOf(size, c) <= 0}
+                    onClick={() => pickColor(c)}
+                  />
+                ))}
+              </motion.div>
+
+              {hasPick && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mt-6 rounded-2xl border border-gold/30 bg-white/5 p-4 text-sm"
+                >
+                  <p className="text-ivory/60">Your pick</p>
+                  <p className="mt-1 font-medium">
+                    {[size && `Size ${size}`, color, `Qty ${shownQty}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </motion.div>
+              )}
+
+              {selected && selected.stock > 0 && selected.stock <= 3 && (
+                <p className="mt-4 text-sm font-medium text-rose">
+                  Only {selected.stock} left
+                </p>
+              )}
+
+              <motion.div
+                variants={item}
+                className="mt-6 flex items-center gap-5"
               >
-                −
-              </motion.button>
-              <motion.span
-                key={shownQty}
-                initial={{ y: 8, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                className="w-6 text-center text-xl"
-              >
-                {shownQty}
-              </motion.span>
-              <motion.button
-                whileTap={{ scale: 0.9 }}
-                onClick={() => setQty(Math.min(maxQty, shownQty + 1))}
-                className="h-10 w-10 rounded-full border border-white/15 text-lg"
-              >
-                +
-              </motion.button>
-            </motion.div>
-          </>
-        )}
-      </motion.section>
+                <motion.button
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => setQty(Math.max(1, shownQty - 1))}
+                  disabled={!selected}
+                  className="h-10 w-10 rounded-full border border-white/15 text-lg disabled:opacity-30"
+                >
+                  −
+                </motion.button>
+                <motion.span
+                  key={shownQty}
+                  initial={{ y: 8, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  className="w-6 text-center text-xl"
+                >
+                  {shownQty}
+                </motion.span>
+                <motion.button
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => setQty(Math.min(maxQty, shownQty + 1))}
+                  disabled={!selected || shownQty >= maxQty}
+                  className="h-10 w-10 rounded-full border border-white/15 text-lg disabled:opacity-30"
+                >
+                  +
+                </motion.button>
+              </motion.div>
+              {!selected && (
+                <p className="mt-2 text-xs text-ivory/60">
+                  Pick a size and color to set the quantity.
+                </p>
+              )}
+              {selected && shownQty >= maxQty && (
+                <p className="mt-2 text-xs text-ivory/60">
+                  That is the most we have in this size and color.
+                </p>
+              )}
+            </>
+          )}
+        </motion.section>
+      </div>
 
       {/* Buy bar */}
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-white/10 bg-night/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-md items-center gap-4 px-6 py-4">
+        <div className="mx-auto flex max-w-md items-center gap-4 px-6 py-4 md:max-w-5xl md:justify-end md:px-10">
           <div>
             <p className="text-xs text-ivory/60">Total</p>
             <p className="font-display text-xl font-bold">
@@ -322,12 +370,21 @@ export default function ProductPage() {
           <motion.button
             whileTap={{ scale: 0.97 }}
             disabled={!ready}
-            className="foil flex-1 rounded-full py-3.5 font-semibold text-night disabled:opacity-40 disabled:[animation:none]"
+            onClick={() => setCheckoutOpen(true)}
+            className="foil flex-1 rounded-full py-3.5 font-semibold text-night disabled:opacity-40 disabled:[animation:none] md:max-w-sm"
           >
             {buttonLabel}
           </motion.button>
         </div>
       </div>
+      {checkoutOpen && ready && (
+        <CheckoutSheet
+          product={product}
+          variant={selected}
+          quantity={shownQty}
+          onClose={() => setCheckoutOpen(false)}
+        />
+      )}
     </main>
   );
 }

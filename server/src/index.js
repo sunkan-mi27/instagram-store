@@ -5,6 +5,7 @@ import helmet from "helmet";
 import { prisma } from "./lib/prisma.js";
 import authRoutes from "./routes/auth.js";
 import productRoutes from "./routes/products.js";
+import orderRoutes from "./routes/orders.js";
 
 // Stop right away if the secret is missing. A weak secret means anyone can fake a login.
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -29,7 +30,15 @@ app.use(
       .map((s) => s.trim()),
   }),
 );
-app.use(express.json({ limit: "100kb" }));
+// rawBody is kept so we can check Paystack's webhook signature
+app.use(
+  express.json({
+    limit: "100kb",
+    verify: (req, res, buf) => {
+      req.rawBody = buf;
+    },
+  }),
+);
 
 app.get("/api/health", async (req, res) => {
   await prisma.$queryRaw`SELECT 1`; // also wakes up a sleeping database
@@ -38,6 +47,7 @@ app.get("/api/health", async (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
+app.use("/api/orders", orderRoutes);
 
 app.use((req, res) => res.status(404).json({ message: "Not found" }));
 
@@ -59,6 +69,12 @@ app.use((err, req, res, next) => {
   console.error(err);
   res.status(500).json({ message: "Something went wrong. Please try again." });
 });
+
+if (!process.env.PAYSTACK_SECRET_KEY) {
+  console.warn(
+    "PAYSTACK_SECRET_KEY is not set. Checkout will say payments are not set up.",
+  );
+}
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

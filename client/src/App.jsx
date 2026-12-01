@@ -7,6 +7,8 @@ import Dashboard from "./pages/Dashboard";
 import NewProduct from "./pages/NewProduct";
 import EditProduct from "./pages/EditProduct";
 import NotFound from "./pages/NotFound";
+import OrderComplete from "./pages/OrderComplete";
+import Orders from "./pages/Orders";
 
 export default function App() {
   const { pathname } = useLocation();
@@ -17,7 +19,16 @@ export default function App() {
       <LiveBackground calm={pathname.startsWith("/seller")} />
       <Routes>
         <Route path="/p/:slug" element={<ProductPage />} />
+        <Route path="/order/complete" element={<OrderComplete />} />
         <Route path="/seller/login" element={<Login />} />
+        <Route
+          path="/seller/orders"
+          element={
+            <RequireAuth>
+              <Orders />
+            </RequireAuth>
+          }
+        />
         <Route
           path="/seller"
           element={

@@ -25,12 +25,20 @@ export default function SellerLayout({ title, backTo, children }) {
             {BRAND}
           </p>
         )}
-        <button
-          onClick={logout}
-          className="text-sm text-ivory/60 underline-offset-4 hover:underline"
-        >
-          Log out
-        </button>
+        <div className="flex items-center gap-4">
+          <Link
+            to="/seller/orders"
+            className="text-sm text-gold underline-offset-4 hover:underline"
+          >
+            Orders
+          </Link>
+          <button
+            onClick={logout}
+            className="text-sm text-ivory/60 underline-offset-4 hover:underline"
+          >
+            Log out
+          </button>
+        </div>
       </header>
       <h1 className="font-display text-3xl font-bold">{title}</h1>
       <div className="mt-6">{children}</div>
