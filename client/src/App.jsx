@@ -6,6 +6,7 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import NewProduct from "./pages/NewProduct";
 import EditProduct from "./pages/EditProduct";
+import NotFound from "./pages/NotFound";
 
 export default function App() {
   const { pathname } = useLocation();
@@ -41,6 +42,7 @@ export default function App() {
             </RequireAuth>
           }
         />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </>
   );

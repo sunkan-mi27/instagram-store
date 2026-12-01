@@ -2,7 +2,11 @@ import { Router } from "express";
 import crypto from "node:crypto";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
-import { createProductSchema, updateProductSchema, firstError } from "../lib/validate.js";
+import {
+  createProductSchema,
+  updateProductSchema,
+  firstError,
+} from "../lib/validate.js";
 
 const router = Router();
 
@@ -26,7 +30,8 @@ const parseId = (value) => {
 // Seller adds a product
 router.post("/", requireAuth, async (req, res) => {
   const parsed = createProductSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ message: firstError(parsed.error) });
+  if (!parsed.success)
+    return res.status(400).json({ message: firstError(parsed.error) });
   const { variants, ...fields } = parsed.data;
 
   const product = await prisma.product.create({
@@ -61,6 +66,7 @@ router.get("/public/:slug", async (req, res) => {
       description: true,
       price: true,
       images: true,
+      colorImages: true,
       variants: {
         select: { id: true, size: true, color: true, stock: true },
         orderBy: { id: "asc" },
@@ -68,7 +74,10 @@ router.get("/public/:slug", async (req, res) => {
     },
   });
   if (!product) return res.status(404).json({ message: "Product not found" });
-  res.json({ ...product, soldOut: product.variants.every((v) => v.stock <= 0) });
+  res.json({
+    ...product,
+    soldOut: product.variants.every((v) => v.stock <= 0),
+  });
 });
 
 // Seller opens one of her products (for the edit page)
@@ -90,7 +99,8 @@ router.patch("/:id", requireAuth, async (req, res) => {
   if (!id) return res.status(400).json({ message: "Bad product id" });
 
   const parsed = updateProductSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ message: firstError(parsed.error) });
+  if (!parsed.success)
+    return res.status(400).json({ message: firstError(parsed.error) });
   const { variants = [], ...fields } = parsed.data;
 
   // sellerId in this query is what stops one seller editing another seller's product
@@ -102,7 +112,9 @@ router.patch("/:id", requireAuth, async (req, res) => {
 
   const ownVariantIds = new Set(product.variants.map((v) => v.id));
   if (variants.some((v) => v.id && !ownVariantIds.has(v.id))) {
-    return res.status(400).json({ message: "One of those rows doesn't belong to this product" });
+    return res
+      .status(400)
+      .json({ message: "One of those rows doesn't belong to this product" });
   }
 
   try {
@@ -111,14 +123,15 @@ router.patch("/:id", requireAuth, async (req, res) => {
       ...variants.map(({ id: variantId, ...data }) =>
         variantId
           ? prisma.variant.update({ where: { id: variantId }, data })
-          : prisma.variant.create({ data: { ...data, productId: id } })
+          : prisma.variant.create({ data: { ...data, productId: id } }),
       ),
     ]);
   } catch (err) {
     if (err.code === "P2002") {
-      return res
-        .status(409)
-        .json({ message: "Two rows have the same size and color. Combine them into one row." });
+      return res.status(409).json({
+        message:
+          "Two rows have the same size and color. Combine them into one row.",
+      });
     }
     throw err;
   }

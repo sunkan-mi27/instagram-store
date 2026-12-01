@@ -6,7 +6,11 @@ const imagePrefix = () =>
     ? `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/`
     : "https://res.cloudinary.com/";
 
-const name = z.string().trim().min(2, "Name is too short").max(80, "Name is too long");
+const name = z
+  .string()
+  .trim()
+  .min(2, "Name is too short")
+  .max(80, "Name is too long");
 const description = z.string().trim().max(1000, "Description is too long");
 const price = z.coerce
   .number()
@@ -14,12 +18,40 @@ const price = z.coerce
   .min(100, "Price must be at least ₦100")
   .max(10_000_000, "Price is too high");
 const images = z
-  .array(z.string().refine((u) => u.startsWith(imagePrefix()), "Photos must be uploaded through the app"))
+  .array(
+    z
+      .string()
+      .refine(
+        (u) => u.startsWith(imagePrefix()),
+        "Photos must be uploaded through the app",
+      ),
+  )
   .max(5, "Maximum 5 photos");
 
+// One photo per color. Keys are lowercase color names, values must be our own Cloudinary photos.
+const colorImages = z
+  .record(
+    z.string().max(30, "Color is too long"),
+    z
+      .string()
+      .refine(
+        (u) => u.startsWith(imagePrefix()),
+        "Photos must be uploaded through the app",
+      ),
+  )
+  .refine((o) => Object.keys(o).length <= 20, "Too many color photos");
+
 const variant = z.object({
-  size: z.string().trim().min(1, "Every row needs a size").max(20, "Size is too long"),
-  color: z.string().trim().min(1, "Every row needs a color").max(30, "Color is too long"),
+  size: z
+    .string()
+    .trim()
+    .min(1, "Every row needs a size")
+    .max(20, "Size is too long"),
+  color: z
+    .string()
+    .trim()
+    .min(1, "Every row needs a color")
+    .max(30, "Color is too long"),
   stock: z.coerce
     .number()
     .int("Quantity must be a whole number")
@@ -28,8 +60,10 @@ const variant = z.object({
 });
 
 const hasNoDuplicates = (rows) =>
-  new Set(rows.map((r) => `${r.size}|${r.color}`.toLowerCase())).size === rows.length;
-const DUPLICATE_MESSAGE = "Two rows have the same size and color. Combine them into one row.";
+  new Set(rows.map((r) => `${r.size}|${r.color}`.toLowerCase())).size ===
+  rows.length;
+const DUPLICATE_MESSAGE =
+  "Two rows have the same size and color. Combine them into one row.";
 
 export const createProductSchema = z
   .object({
@@ -37,12 +71,16 @@ export const createProductSchema = z
     description: description.optional(),
     price,
     images: images.default([]),
+    colorImages: colorImages.default({}),
     variants: z
       .array(variant)
       .min(1, "Add at least one size and color")
       .max(60, "Too many size and color rows"),
   })
-  .refine((p) => hasNoDuplicates(p.variants), { message: DUPLICATE_MESSAGE, path: ["variants"] });
+  .refine((p) => hasNoDuplicates(p.variants), {
+    message: DUPLICATE_MESSAGE,
+    path: ["variants"],
+  });
 
 // For edits: every field is optional. A row with an id updates that row. A row without one is new.
 export const updateProductSchema = z
@@ -51,6 +89,7 @@ export const updateProductSchema = z
     description: description.nullable().optional(),
     price: price.optional(),
     images: images.optional(),
+    colorImages: colorImages.optional(),
     isActive: z.boolean().optional(),
     variants: z
       .array(variant.extend({ id: z.number().int().positive().optional() }))
@@ -63,9 +102,21 @@ export const updateProductSchema = z
   });
 
 export const registerSchema = z.object({
-  name: z.string().trim().min(2, "Name is too short").max(60, "Name is too long"),
-  email: z.string().trim().toLowerCase().email("Enter a valid email").max(120, "Email is too long"),
-  password: z.string().min(8, "Password must be at least 8 characters").max(100, "Password is too long"),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Name is too short")
+    .max(60, "Name is too long"),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Enter a valid email")
+    .max(120, "Email is too long"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(100, "Password is too long"),
 });
 
 export const loginSchema = z.object({
@@ -73,4 +124,5 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(100),
 });
 
-export const firstError = (error) => error.issues[0]?.message ?? "Invalid request";
+export const firstError = (error) =>
+  error.issues[0]?.message ?? "Invalid request";

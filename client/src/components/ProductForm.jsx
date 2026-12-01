@@ -9,13 +9,21 @@ const MAX_PHOTOS = 5;
 // `initial` is the saved product when editing. `onSubmit` receives the cleaned-up data.
 export default function ProductForm({ initial, submitLabel, onSubmit }) {
   const [name, setName] = useState(initial?.name ?? "");
-  const [price, setPrice] = useState(initial?.price ? String(initial.price) : "");
+  const [price, setPrice] = useState(
+    initial?.price ? String(initial.price) : "",
+  );
   const [description, setDescription] = useState(initial?.description ?? "");
   const [images, setImages] = useState(initial?.images ?? []);
+  // One photo per color. Keys are lowercase color names.
+  const [colorImages, setColorImages] = useState(initial?.colorImages ?? {});
+  const [colorUploading, setColorUploading] = useState(null);
   const [variants, setVariants] = useState(
-    initial?.variants?.map((v) => ({ id: v.id, size: v.size, color: v.color, stock: String(v.stock) })) ?? [
-      { size: "", color: "", stock: "" },
-    ]
+    initial?.variants?.map((v) => ({
+      id: v.id,
+      size: v.size,
+      color: v.color,
+      stock: String(v.stock),
+    })) ?? [{ size: "", color: "", stock: "" }],
   );
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,14 +42,47 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
       for (const file of files) urls.push(await uploadImage(file));
       setImages((prev) => [...prev, ...urls]);
     } catch (err) {
-      setError(err instanceof TypeError ? "Upload failed. Check your internet and try again." : err.message);
+      setError(
+        err instanceof TypeError
+          ? "Upload failed. Check your internet and try again."
+          : err.message,
+      );
     } finally {
       setUploading(false);
     }
   }
 
+  // Unique colors typed in the rows below, so each one can get its own photo
+  const colorList = [
+    ...new Map(
+      variants.map((v) => [v.color.trim().toLowerCase(), v.color.trim()]),
+    ).entries(),
+  ].filter(([key]) => key);
+
+  async function onColorPhoto(key, e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    setColorUploading(key);
+    try {
+      const url = await uploadImage(file);
+      setColorImages((prev) => ({ ...prev, [key]: url }));
+    } catch (err) {
+      setError(
+        err instanceof TypeError
+          ? "Upload failed. Check your internet and try again."
+          : err.message,
+      );
+    } finally {
+      setColorUploading(null);
+    }
+  }
+
   const setVariant = (i, key, value) =>
-    setVariants((rows) => rows.map((r, idx) => (idx === i ? { ...r, [key]: value } : r)));
+    setVariants((rows) =>
+      rows.map((r, idx) => (idx === i ? { ...r, [key]: value } : r)),
+    );
 
   async function submit(e) {
     e.preventDefault();
@@ -53,14 +94,30 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
       color: v.color.trim(),
       stock: Number(v.stock),
     }));
-    if (clean.some((v) => !v.size || !v.color || !Number.isInteger(v.stock) || v.stock < 0)) {
-      return setError("Fill in size, color and stock for every row. Stock must be 0 or more.");
+    if (
+      clean.some(
+        (v) => !v.size || !v.color || !Number.isInteger(v.stock) || v.stock < 0,
+      )
+    ) {
+      return setError(
+        "Fill in size, color and stock for every row. Stock must be 0 or more.",
+      );
     }
     const keys = clean.map((v) => `${v.size}|${v.color}`.toLowerCase());
     if (new Set(keys).size !== keys.length) {
-      return setError("Two rows have the same size and color. Combine them into one row.");
+      return setError(
+        "Two rows have the same size and color. Combine them into one row.",
+      );
     }
-    if (!(Number(price) >= 100)) return setError("Enter the price in naira (at least 100).");
+    if (!(Number(price) >= 100))
+      return setError("Enter the price in naira (at least 100).");
+
+    // Only keep photos for colors that still exist in the rows
+    const keepColors = Object.fromEntries(
+      Object.entries(colorImages).filter(([key]) =>
+        colorList.some(([k]) => k === key),
+      ),
+    );
 
     setBusy(true);
     try {
@@ -69,10 +126,15 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
         description: description.trim(),
         price: Number(price),
         images,
+        colorImages: keepColors,
         variants: clean,
       });
     } catch (err) {
-      setError(err instanceof TypeError ? "Can't reach the server. Try again." : err.message);
+      setError(
+        err instanceof TypeError
+          ? "Can't reach the server. Try again."
+          : err.message,
+      );
     } finally {
       setBusy(false);
     }
@@ -82,10 +144,15 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
     <form onSubmit={submit} className="space-y-6">
       {/* Photos */}
       <section>
-        <p className="mb-2 text-sm text-ivory/70">Photos (the first one is the cover)</p>
+        <p className="mb-2 text-sm text-ivory/70">
+          Photos (the first one is the cover)
+        </p>
         <div className="grid grid-cols-3 gap-3">
           {images.map((url, i) => (
-            <div key={url} className="relative aspect-[4/5] overflow-hidden rounded-xl">
+            <div
+              key={url}
+              className="relative aspect-[4/5] overflow-hidden rounded-xl"
+            >
               <img src={url} alt="" className="h-full w-full object-cover" />
               {i === 0 && (
                 <span className="absolute left-1.5 top-1.5 rounded-full bg-night/80 px-2 py-0.5 text-xs">
@@ -95,7 +162,9 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
               <button
                 type="button"
                 aria-label="Remove photo"
-                onClick={() => setImages((prev) => prev.filter((u) => u !== url))}
+                onClick={() =>
+                  setImages((prev) => prev.filter((u) => u !== url))
+                }
                 className="absolute right-1.5 top-1.5 h-7 w-7 rounded-full bg-night/80 text-lg leading-none"
               >
                 ×
@@ -105,7 +174,9 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
           {images.length < MAX_PHOTOS && (
             <label className="flex aspect-[4/5] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/25 bg-night/40 text-center text-sm text-ivory/70">
               <span className="text-3xl leading-none text-gold">+</span>
-              <span className="mt-1 px-2">{uploading ? "Uploading..." : "Add photo"}</span>
+              <span className="mt-1 px-2">
+                {uploading ? "Uploading..." : "Add photo"}
+              </span>
               <input
                 type="file"
                 accept="image/*"
@@ -119,30 +190,70 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
         </div>
       </section>
 
-      <input className={field} placeholder="Name, for example Red Ankara Gown" value={name}
-        onChange={(e) => setName(e.target.value)} required />
-      <input className={field} type="number" inputMode="numeric" min="100" placeholder="Price in naira"
-        value={price} onChange={(e) => setPrice(e.target.value)} required />
-      <textarea className={field} rows={3} placeholder="Description (optional)" value={description}
-        onChange={(e) => setDescription(e.target.value)} />
+      <input
+        className={field}
+        placeholder="Name, for example Red Ankara Gown"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        required
+      />
+      <input
+        className={field}
+        type="number"
+        inputMode="numeric"
+        min="100"
+        placeholder="Price in naira"
+        value={price}
+        onChange={(e) => setPrice(e.target.value)}
+        required
+      />
+      <textarea
+        className={field}
+        rows={3}
+        placeholder="Description (optional)"
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+      />
 
       {/* Sizes and colors */}
       <section>
-        <p className="mb-2 text-sm text-ivory/70">Sizes, colors and how many you have</p>
+        <p className="mb-2 text-sm text-ivory/70">
+          Sizes, colors and how many you have
+        </p>
         <div className="space-y-2">
           {variants.map((v, i) => (
-            <div key={v.id ?? `new-${i}`} className="grid grid-cols-[1fr_1fr_5rem_auto] gap-2">
-              <input className={field} placeholder="Size" value={v.size}
-                onChange={(e) => setVariant(i, "size", e.target.value)} />
-              <input className={field} placeholder="Color" value={v.color}
-                onChange={(e) => setVariant(i, "color", e.target.value)} />
-              <input className={field} type="number" inputMode="numeric" min="0" placeholder="Qty"
-                value={v.stock} onChange={(e) => setVariant(i, "stock", e.target.value)} />
+            <div
+              key={v.id ?? `new-${i}`}
+              className="grid grid-cols-[1fr_1fr_5rem_auto] gap-2"
+            >
+              <input
+                className={field}
+                placeholder="Size"
+                value={v.size}
+                onChange={(e) => setVariant(i, "size", e.target.value)}
+              />
+              <input
+                className={field}
+                placeholder="Color"
+                value={v.color}
+                onChange={(e) => setVariant(i, "color", e.target.value)}
+              />
+              <input
+                className={field}
+                type="number"
+                inputMode="numeric"
+                min="0"
+                placeholder="Qty"
+                value={v.stock}
+                onChange={(e) => setVariant(i, "stock", e.target.value)}
+              />
               <button
                 type="button"
                 aria-label="Remove row"
                 disabled={variants.length === 1 || !!v.id}
-                onClick={() => setVariants((rows) => rows.filter((_, idx) => idx !== i))}
+                onClick={() =>
+                  setVariants((rows) => rows.filter((_, idx) => idx !== i))
+                }
                 className="w-10 rounded-xl border border-white/15 text-lg disabled:opacity-30"
               >
                 ×
@@ -152,25 +263,91 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
         </div>
         {hasSavedRows && (
           <p className="mt-2 text-sm text-ivory/60">
-            Saved rows can't be removed. Set the quantity to 0 and the item shows as sold out.
+            Saved rows can't be removed. Set the quantity to 0 and the item
+            shows as sold out.
           </p>
         )}
         <button
           type="button"
-          onClick={() => setVariants((rows) => [...rows, { size: "", color: rows.at(-1)?.color || "", stock: "" }])}
+          onClick={() =>
+            setVariants((rows) => [
+              ...rows,
+              { size: "", color: rows.at(-1)?.color || "", stock: "" },
+            ])
+          }
           className="mt-3 rounded-full border border-white/15 px-4 py-2 text-sm"
         >
           Add another size or color
         </button>
       </section>
 
-      {error && <p className="rounded-xl bg-night/60 p-3 text-sm text-rose">{error}</p>}
+      {/* One photo per color: this is what the customer sees when they pick that color */}
+      {colorList.length > 0 && (
+        <section>
+          <p className="mb-2 text-sm text-ivory/70">
+            Photo for each color (optional). Customers see it when they pick
+            that color.
+          </p>
+          <div className="grid grid-cols-3 gap-3">
+            {colorList.map(([key, label]) => (
+              <div key={key}>
+                <label className="relative block aspect-[4/5] cursor-pointer overflow-hidden rounded-xl border border-dashed border-white/25 bg-night/40">
+                  {colorImages[key] ? (
+                    <img
+                      src={colorImages[key]}
+                      alt={label}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-full items-center justify-center text-3xl text-gold">
+                      +
+                    </span>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    disabled={!!colorUploading}
+                    onChange={(e) => onColorPhoto(key, e)}
+                  />
+                </label>
+                <p className="mt-1 truncate text-center text-xs text-ivory/70">
+                  {colorUploading === key ? "Uploading..." : label}
+                </p>
+                {colorImages[key] && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setColorImages((prev) =>
+                        Object.fromEntries(
+                          Object.entries(prev).filter(([k]) => k !== key),
+                        ),
+                      )
+                    }
+                    className="mx-auto block text-xs text-ivory/50 underline"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {error && (
+        <p className="rounded-xl bg-night/60 p-3 text-sm text-rose">{error}</p>
+      )}
 
       <button
-        disabled={busy || uploading}
+        disabled={busy || uploading || !!colorUploading}
         className="foil w-full rounded-full py-3.5 font-semibold text-night disabled:opacity-50"
       >
-        {busy ? "Saving..." : uploading ? "Wait for the photo to finish" : submitLabel}
+        {busy
+          ? "Saving..."
+          : uploading
+            ? "Wait for the photo to finish"
+            : submitLabel}
       </button>
     </form>
   );

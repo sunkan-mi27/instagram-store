@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { API } from "../lib/api";
 import { BRAND } from "../lib/brand";
+import usePageTitle from "../hooks/usePageTitle";
 
 const ease = [0.22, 1, 0.36, 1];
 const list = {
@@ -14,7 +15,7 @@ const item = {
   show: { opacity: 1, y: 0, transition: { duration: 0.7, ease } },
 };
 
-function Chip({ label, active, disabled, onClick, group }) {
+function Chip({ label, active, disabled, onClick, group, thumb }) {
   return (
     <motion.button
       whileTap={{ scale: 0.94 }}
@@ -31,7 +32,16 @@ function Chip({ label, active, disabled, onClick, group }) {
           transition={{ type: "spring", stiffness: 400, damping: 32 }}
         />
       )}
-      <span className={`relative ${active ? "text-night" : "text-ivory/85"}`}>
+      <span
+        className={`relative flex items-center gap-2 ${active ? "text-night" : "text-ivory/85"}`}
+      >
+        {thumb && (
+          <img
+            src={thumb}
+            alt=""
+            className="h-5 w-5 rounded-full object-cover"
+          />
+        )}
         {label}
       </span>
     </motion.button>
@@ -46,6 +56,9 @@ export default function ProductPage() {
   const [size, setSize] = useState("");
   const [color, setColor] = useState("");
   const [qty, setQty] = useState(1);
+  const [picked, setPicked] = useState(null); // a thumbnail the customer tapped
+
+  usePageTitle(product?.name);
 
   useEffect(() => {
     fetch(`${API}/api/products/public/${slug}`)
@@ -84,6 +97,11 @@ export default function ProductPage() {
   const maxQty = selected?.stock || 1;
   const shownQty = Math.min(qty, maxQty);
 
+  // The big photo follows what the customer picks: a tapped thumbnail, then the color photo, then the cover
+  const colorPhoto = color ? product.colorImages?.[color.toLowerCase()] : null;
+  const mainImage = picked || colorPhoto || product.images[0];
+  const hasPick = Boolean(size || color);
+
   const buttonLabel = product.soldOut
     ? "Sold out"
     : !size || !color
@@ -104,17 +122,21 @@ export default function ProductPage() {
         initial={reduce ? false : { clipPath: "inset(0 0 100% 0)" }}
         animate={{ clipPath: "inset(0 0 0% 0)" }}
         transition={{ duration: 1, ease }}
-        className="relative mx-4 aspect-[4/5] overflow-hidden rounded-[2rem] shadow-2xl shadow-2xl shadow-black/50"
+        className="relative mx-4 aspect-[4/5] overflow-hidden rounded-[2rem] shadow-2xl shadow-black/50"
       >
-        {product.images[0] ? (
-          <motion.img
-            src={product.images[0]}
-            alt={product.name}
-            initial={reduce ? false : { scale: 1.15 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 1.6, ease }}
-            className={`h-full w-full object-cover ${product.soldOut ? "grayscale" : ""}`}
-          />
+        {mainImage ? (
+          <AnimatePresence initial={false}>
+            <motion.img
+              key={mainImage}
+              src={mainImage}
+              alt={color ? `${product.name} in ${color}` : product.name}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.45 }}
+              className={`absolute inset-0 h-full w-full object-cover ${product.soldOut ? "grayscale" : ""}`}
+            />
+          </AnimatePresence>
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-plum via-[#4a1d7a] to-night">
             <span className="foil foil-text font-display text-[9rem] leading-none">
@@ -123,12 +145,47 @@ export default function ProductPage() {
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-night/70 via-transparent to-transparent" />
+        {!product.soldOut && hasPick && (
+          <div className="absolute inset-x-4 bottom-4 flex flex-wrap gap-2">
+            {size && (
+              <span className="rounded-full bg-night/80 px-3 py-1 text-xs font-medium backdrop-blur">
+                Size {size}
+              </span>
+            )}
+            {color && (
+              <span className="rounded-full bg-night/80 px-3 py-1 text-xs font-medium backdrop-blur">
+                {color}
+              </span>
+            )}
+            {size && color && (
+              <span className="rounded-full bg-night/80 px-3 py-1 text-xs font-medium backdrop-blur">
+                Qty {shownQty}
+              </span>
+            )}
+          </div>
+        )}
         {product.soldOut && (
           <span className="absolute left-5 top-5 rounded-full bg-night/80 px-4 py-1.5 text-sm font-semibold backdrop-blur">
             Sold out
           </span>
         )}
       </motion.div>
+
+      {product.images.length > 1 && (
+        <div className="mx-4 mt-3 flex gap-2 overflow-x-auto">
+          {product.images.map((url) => (
+            <button
+              key={url}
+              onClick={() => setPicked(url)}
+              className={`h-16 w-14 shrink-0 overflow-hidden rounded-xl border ${
+                mainImage === url ? "border-gold" : "border-white/15"
+              }`}
+            >
+              <img src={url} alt="" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Details */}
       <motion.section
@@ -191,11 +248,30 @@ export default function ProductPage() {
                   group="color"
                   label={c}
                   active={color === c}
+                  thumb={product.colorImages?.[c.toLowerCase()]}
                   disabled={!available(size, c)}
-                  onClick={() => setColor(c)}
+                  onClick={() => {
+                    setColor(c);
+                    setPicked(null);
+                  }}
                 />
               ))}
             </motion.div>
+
+            {hasPick && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-6 rounded-2xl border border-gold/30 bg-white/5 p-4 text-sm"
+              >
+                <p className="text-ivory/60">Your pick</p>
+                <p className="mt-1 font-medium">
+                  {[size && `Size ${size}`, color, `Qty ${shownQty}`]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </motion.div>
+            )}
 
             {selected && selected.stock > 0 && selected.stock <= 3 && (
               <p className="mt-4 text-sm font-medium text-rose">
