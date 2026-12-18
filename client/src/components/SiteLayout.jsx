@@ -7,6 +7,7 @@ import {
   instaLink,
   waLink,
 } from "../lib/brand";
+import InstallButton from "./InstallButton";
 
 function ChatIcon() {
   return (
@@ -35,7 +36,13 @@ export default function SiteLayout() {
           <Link to="/" aria-label={BRAND}>
             <img src="/logo-brown.png" alt={BRAND} className="h-12 w-auto" />
           </Link>
-          <nav className="flex items-center gap-5 text-sm">
+          <nav className="flex items-center gap-4 text-sm sm:gap-5">
+            <Link
+              to="/"
+              className="font-medium hover:underline underline-offset-4"
+            >
+              Home
+            </Link>
             <Link
               to="/shop"
               className="font-medium hover:underline underline-offset-4"
@@ -56,7 +63,8 @@ export default function SiteLayout() {
               rel="noreferrer"
               className="foil rounded-full px-4 py-2 font-medium text-cream"
             >
-              Chat with us
+              <span className="sm:hidden">Chat</span>
+              <span className="hidden sm:inline">Chat with us</span>
             </a>
           </nav>
         </div>
@@ -86,6 +94,12 @@ export default function SiteLayout() {
                 <Link to="/shop" className="hover:underline">
                   Shop all pieces
                 </Link>
+              </li>
+              <li>
+                <InstallButton
+                  className="underline underline-offset-4 hover:no-underline"
+                  hintClassName="mt-2 max-w-[14rem] text-xs text-cream/60"
+                />
               </li>
             </ul>
           </div>

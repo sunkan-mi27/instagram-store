@@ -8,6 +8,7 @@ import {
 } from "motion/react";
 import { API } from "../lib/api";
 import { BRAND, INSTAGRAM, TAGLINE, instaLink, waLink } from "../lib/brand";
+import InstallButton from "../components/InstallButton";
 import LoopVideo from "../components/LoopVideo";
 import ProductCard from "../components/ProductCard";
 import Tilt from "../components/Tilt";
@@ -280,6 +281,12 @@ function Contact() {
           >
             Follow @{INSTAGRAM}
           </a>
+        </div>
+        <div className="mt-6 flex justify-center text-sm">
+          <InstallButton
+            className="underline underline-offset-4 hover:no-underline"
+            hintClassName="mt-2 text-xs text-cocoa/60"
+          />
         </div>
       </Reveal>
     </section>

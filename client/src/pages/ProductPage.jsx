@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { API } from "../lib/api";
 import usePageTitle from "../hooks/usePageTitle";
@@ -140,7 +140,17 @@ export default function ProductPage() {
 
   return (
     <main className="mx-auto min-h-screen max-w-md pb-36 md:max-w-5xl">
-      <div className="h-6" />
+      <div className="flex items-center gap-4 px-6 pb-3 pt-5 text-sm md:px-10">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 rounded-full border border-cocoa/25 bg-paper/80 px-4 py-2 font-medium"
+        >
+          <span aria-hidden>←</span> Home
+        </Link>
+        <Link to="/shop" className="underline underline-offset-4">
+          See all pieces
+        </Link>
+      </div>
       <div className="md:grid md:grid-cols-2 md:items-start md:gap-10 md:px-6">
         {/* Left: photo */}
         <div className="md:sticky md:top-28">
