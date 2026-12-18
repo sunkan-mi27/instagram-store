@@ -1,0 +1,153 @@
+import { Link, Outlet, useLocation } from "react-router-dom";
+import {
+  BRAND,
+  INSTAGRAM,
+  TAGLINE,
+  WHATSAPP_DISPLAY,
+  instaLink,
+  waLink,
+} from "../lib/brand";
+
+function ChatIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+      <path
+        d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+export default function SiteLayout() {
+  const { pathname } = useLocation();
+  // On a product page the Buy bar sits at the bottom, so the chat button moves up
+  const onProduct = pathname.startsWith("/p/");
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <div className="bg-cocoa px-4 py-2 text-center text-xs tracking-wide text-cream">
+        Effortless outfits, so you have nothing to worry about
+      </div>
+
+      <header className="sticky top-0 z-30 border-b border-cocoa/10 bg-cream/85 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+          <Link to="/" aria-label={BRAND}>
+            <img src="/logo-brown.png" alt={BRAND} className="h-12 w-auto" />
+          </Link>
+          <nav className="flex items-center gap-5 text-sm">
+            <Link
+              to="/shop"
+              className="font-medium hover:underline underline-offset-4"
+            >
+              Shop
+            </Link>
+            <a
+              href={instaLink}
+              target="_blank"
+              rel="noreferrer"
+              className="hidden hover:underline underline-offset-4 sm:inline"
+            >
+              Instagram
+            </a>
+            <a
+              href={waLink()}
+              target="_blank"
+              rel="noreferrer"
+              className="foil rounded-full px-4 py-2 font-medium text-cream"
+            >
+              Chat with us
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      <div className="flex-1">
+        <Outlet />
+      </div>
+
+      <footer className="mt-24 overflow-hidden bg-cocoa text-cream">
+        <div className="mx-auto grid max-w-6xl gap-10 px-6 pt-16 md:grid-cols-3">
+          <div>
+            <img src="/logo-cream.png" alt={BRAND} className="h-24 w-auto" />
+            <p className="mt-4 max-w-xs text-sm text-cream/70">{TAGLINE}</p>
+          </div>
+          <div className="text-sm">
+            <p className="text-xs uppercase tracking-widest text-cream/50">
+              Explore
+            </p>
+            <ul className="mt-4 space-y-2">
+              <li>
+                <Link to="/" className="hover:underline">
+                  Home
+                </Link>
+              </li>
+              <li>
+                <Link to="/shop" className="hover:underline">
+                  Shop all pieces
+                </Link>
+              </li>
+            </ul>
+          </div>
+          <div className="text-sm">
+            <p className="text-xs uppercase tracking-widest text-cream/50">
+              Contact
+            </p>
+            <ul className="mt-4 space-y-2">
+              <li>
+                <a
+                  href={waLink()}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:underline"
+                >
+                  WhatsApp {WHATSAPP_DISPLAY}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={instaLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:underline"
+                >
+                  Instagram @{INSTAGRAM}
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <p
+          aria-hidden
+          className="mt-12 select-none whitespace-nowrap text-center font-display font-bold leading-[0.8] tracking-tight text-cream/90"
+          style={{ fontSize: "clamp(2.2rem, 10.2vw, 11rem)" }}
+        >
+          HERSSENTIALS
+        </p>
+
+        <div className="mx-auto mt-6 flex max-w-6xl items-center justify-between border-t border-cream/15 px-6 py-5 text-xs text-cream/50">
+          <span>
+            © {new Date().getFullYear()} {BRAND}
+          </span>
+          <Link to="/seller/login" className="hover:text-cream">
+            Seller login
+          </Link>
+        </div>
+      </footer>
+
+      <a
+        href={waLink()}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Chat with us on WhatsApp"
+        className={`fixed right-4 z-40 flex items-center gap-2 rounded-full bg-cocoa px-4 py-3 text-sm font-medium text-cream shadow-xl shadow-cocoa/30 transition hover:scale-105 ${
+          onProduct ? "bottom-24" : "bottom-5"
+        }`}
+      >
+        <ChatIcon />
+        <span className="hidden sm:inline">WhatsApp</span>
+      </a>
+    </div>
+  );
+}

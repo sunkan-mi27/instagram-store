@@ -30,7 +30,13 @@ export default function OrderComplete() {
       .then((data) => {
         if (cancelled) return;
         setOrder(data);
-        setState(data.status === "PENDING" ? "pending" : data.status === "CANCELLED" ? "failed" : "paid");
+        setState(
+          data.status === "PENDING"
+            ? "pending"
+            : data.status === "CANCELLED"
+              ? "failed"
+              : "paid",
+        );
       })
       .catch(() => {
         if (!cancelled) setState("error");
@@ -41,36 +47,48 @@ export default function OrderComplete() {
   }, [reference, attempt]);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 text-center">
-      {state === "checking" && <p className="text-ivory/70">Confirming your payment...</p>}
+    <main className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-6 text-center">
+      {state === "checking" && (
+        <p className="text-cocoa/70">Confirming your payment...</p>
+      )}
 
       {state === "paid" && (
         <>
           <p className="text-5xl">✔</p>
           <h1 className="mt-4 font-display text-3xl font-bold">Thank you!</h1>
-          <p className="mt-3 text-ivory/70">
-            Your payment of ₦{order.total.toLocaleString()} was received. {BRAND} will contact you
-            about delivery.
+          <p className="mt-3 text-cocoa/70">
+            Your payment of ₦{order.total.toLocaleString()} was received.{" "}
+            {BRAND} will contact you about delivery.
           </p>
           <ul className="mt-5 w-full space-y-2 text-left text-sm">
             {order.items.map((i, n) => (
-              <li key={n} className="rounded-2xl border border-white/10 bg-white/5 p-3">
+              <li
+                key={n}
+                className="rounded-2xl border border-cocoa/10 bg-cocoa/5 p-3"
+              >
                 {i.productName} · Size {i.size} · {i.color} · Qty {i.quantity}
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-xs text-ivory/50">Order reference: {order.reference}</p>
+          <p className="mt-5 text-xs text-cocoa/50">
+            Order reference: {order.reference}
+          </p>
         </>
       )}
 
       {state === "pending" && (
         <>
-          <h1 className="font-display text-2xl font-bold">We haven't received your payment yet</h1>
-          <p className="mt-3 text-ivory/70">
-            If you just paid, wait a moment and check again. If you were not charged, you can go
-            back and try again.
+          <h1 className="font-display text-2xl font-bold">
+            We haven't received your payment yet
+          </h1>
+          <p className="mt-3 text-cocoa/70">
+            If you just paid, wait a moment and check again. If you were not
+            charged, you can go back and try again.
           </p>
-          <button onClick={check} className="foil mt-5 rounded-full px-6 py-3 font-semibold text-night">
+          <button
+            onClick={check}
+            className="foil mt-5 rounded-full px-6 py-3 font-semibold text-cream"
+          >
             Check again
           </button>
         </>
@@ -78,13 +96,19 @@ export default function OrderComplete() {
 
       {(state === "failed" || state === "error" || state === "missing") && (
         <>
-          <h1 className="font-display text-2xl font-bold">We couldn't confirm this order</h1>
-          <p className="mt-3 text-ivory/70">
-            If money left your account, message {BRAND} on Instagram with your order reference
+          <h1 className="font-display text-2xl font-bold">
+            We couldn't confirm this order
+          </h1>
+          <p className="mt-3 text-cocoa/70">
+            If money left your account, message {BRAND} on Instagram with your
+            order reference
             {reference ? ` (${reference})` : ""} and she will help you.
           </p>
           {state === "error" && (
-            <button onClick={check} className="foil mt-5 rounded-full px-6 py-3 font-semibold text-night">
+            <button
+              onClick={check}
+              className="foil mt-5 rounded-full px-6 py-3 font-semibold text-cream"
+            >
               Try again
             </button>
           )}

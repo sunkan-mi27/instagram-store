@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import LiveBackground from "./components/LiveBackground";
 import RequireAuth from "./components/RequireAuth";
 import ProductPage from "./pages/ProductPage";
@@ -9,17 +9,23 @@ import EditProduct from "./pages/EditProduct";
 import NotFound from "./pages/NotFound";
 import OrderComplete from "./pages/OrderComplete";
 import Orders from "./pages/Orders";
+import Home from "./pages/Home";
+import Shop from "./pages/Shop";
+import SiteLayout from "./components/SiteLayout";
 
 export default function App() {
-  const { pathname } = useLocation();
-
   return (
     <>
-      {/* Seller pages get the calm glow only. The video is for customers. */}
-      <LiveBackground calm={pathname.startsWith("/seller")} />
+      <LiveBackground />
       <Routes>
-        <Route path="/p/:slug" element={<ProductPage />} />
-        <Route path="/order/complete" element={<OrderComplete />} />
+        {/* Customer pages share the header, footer and chat button */}
+        <Route element={<SiteLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/shop" element={<Shop />} />
+          <Route path="/p/:slug" element={<ProductPage />} />
+          <Route path="/order/complete" element={<OrderComplete />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
         <Route path="/seller/login" element={<Login />} />
         <Route
           path="/seller/orders"
@@ -53,7 +59,6 @@ export default function App() {
             </RequireAuth>
           }
         />
-        <Route path="*" element={<NotFound />} />
       </Routes>
     </>
   );

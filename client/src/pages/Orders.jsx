@@ -53,27 +53,27 @@ export default function Orders() {
   return (
     <SellerLayout title="Orders" backTo="/seller">
       {error && (
-        <p className="mb-4 rounded-2xl bg-night/60 p-4 text-rose">{error}</p>
+        <p className="mb-4 rounded-2xl bg-paper/80 p-4 text-rose">{error}</p>
       )}
-      {!orders && !error && <p className="text-ivory/60">Loading...</p>}
+      {!orders && !error && <p className="text-cocoa/60">Loading...</p>}
       {orders && orders.length === 0 && (
-        <p className="text-ivory/60">No paid orders yet.</p>
+        <p className="text-cocoa/60">No paid orders yet.</p>
       )}
 
       <div className="space-y-4">
         {orders?.map((o) => (
           <div
             key={o.id}
-            className="rounded-2xl border border-white/10 bg-night/60 p-4"
+            className="rounded-2xl border border-cocoa/10 bg-paper/80 p-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-semibold">{o.customerName}</p>
-                <p className="text-xs text-ivory/50">
+                <p className="text-xs text-cocoa/50">
                   {new Date(o.createdAt).toLocaleString()} · {o.reference}
                 </p>
               </div>
-              <span className="rounded-full border border-gold/40 px-3 py-1 text-xs text-gold">
+              <span className="rounded-full border border-tan/40 px-3 py-1 text-xs text-tan">
                 {STATUS_LABEL[o.status] || o.status}
               </span>
             </div>
@@ -89,7 +89,7 @@ export default function Orders() {
               ₦{o.total.toLocaleString()}
             </p>
 
-            <div className="mt-3 text-sm text-ivory/80">
+            <div className="mt-3 text-sm text-cocoa/80">
               <p>
                 <a className="underline" href={`tel:${o.customerPhone}`}>
                   {o.customerPhone}
@@ -107,7 +107,7 @@ export default function Orders() {
                   <button
                     key={s}
                     onClick={() => setStatus(o.id, s)}
-                    className="rounded-full border border-white/15 px-3 py-1.5 text-sm"
+                    className="rounded-full border border-cocoa/15 px-3 py-1.5 text-sm"
                   >
                     Mark {label.toLowerCase()}
                   </button>

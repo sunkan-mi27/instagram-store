@@ -16,7 +16,7 @@ export default function SellerLayout({ title, backTo, children }) {
         {backTo ? (
           <Link
             to={backTo}
-            className="rounded-full border border-white/15 px-4 py-2 text-sm text-ivory/80"
+            className="rounded-full border border-cocoa/15 px-4 py-2 text-sm text-cocoa/80"
           >
             Back
           </Link>
@@ -28,13 +28,13 @@ export default function SellerLayout({ title, backTo, children }) {
         <div className="flex items-center gap-4">
           <Link
             to="/seller/orders"
-            className="text-sm text-gold underline-offset-4 hover:underline"
+            className="text-sm text-tan underline-offset-4 hover:underline"
           >
             Orders
           </Link>
           <button
             onClick={logout}
-            className="text-sm text-ivory/60 underline-offset-4 hover:underline"
+            className="text-sm text-cocoa/60 underline-offset-4 hover:underline"
           >
             Log out
           </button>

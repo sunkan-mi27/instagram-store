@@ -4,32 +4,38 @@
 @theme {
   --font-display: "Bodoni Moda", serif;
   --font-sans: "Figtree", system-ui, sans-serif;
-  --color-night: #160a24;
-  --color-plum: #2a1245;
-  --color-gold: #e9b949;
-  --color-ivory: #fbf3e4;
-  --color-rose: #ff5d8f;
+  /* Herssentials palette, taken from her logo (#3F1A00) */
+  --color-cocoa: #3f1a00;
+  --color-cream: #f6eee2;
+  --color-paper: #fffaf3;
+  --color-sand: #e8d9c4;
+  --color-tan: #8a5a2b;
+  --color-rose: #b3402a;
 }
 
+html {
+  scroll-behavior: smooth;
+}
 body {
   font-family: var(--font-sans);
-  color: var(--color-ivory);
+  color: var(--color-cocoa);
   background:
-    radial-gradient(60% 40% at 50% 0%, rgba(110, 50, 190, 0.35), transparent),
-    var(--color-night);
+    radial-gradient(60% 40% at 50% 0%, rgba(185, 138, 94, 0.22), transparent),
+    var(--color-cream);
 }
 
+/* Buttons and shimmering headings: deep chocolate with a soft caramel glint */
 .foil {
   background: linear-gradient(
     110deg,
-    #b8862b 0%,
-    #f6d77a 30%,
-    #fff3c4 45%,
-    #e9b949 60%,
-    #b8862b 100%
+    #3f1a00 0%,
+    #5a2b08 35%,
+    #9a6a3c 50%,
+    #5a2b08 65%,
+    #3f1a00 100%
   );
   background-size: 250% 100%;
-  animation: foil 4.5s ease-in-out infinite;
+  animation: foil 5s ease-in-out infinite;
 }
 .foil-text {
   -webkit-background-clip: text;
@@ -44,12 +50,8 @@ body {
     background-position: -50% 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .foil {
-    animation: none;
-  }
-}
 
+/* Soft warm glow behind every page */
 .silk {
   position: absolute;
   border-radius: 9999px;
@@ -62,22 +64,18 @@ body {
   top: -30vmax;
   background: radial-gradient(
     closest-side,
-    rgba(140, 60, 230, 0.65),
+    rgba(185, 138, 94, 0.28),
     transparent
   );
-  animation: drift-a 22s ease-in-out infinite alternate;
+  animation: drift-a 26s ease-in-out infinite alternate;
 }
 .silk-b {
   width: 70vmax;
   height: 70vmax;
   right: -30vmax;
   top: 15vh;
-  background: radial-gradient(
-    closest-side,
-    rgba(255, 93, 143, 0.45),
-    transparent
-  );
-  animation: drift-b 28s ease-in-out infinite alternate;
+  background: radial-gradient(closest-side, rgba(63, 26, 0, 0.1), transparent);
+  animation: drift-b 30s ease-in-out infinite alternate;
 }
 .silk-c {
   width: 60vmax;
@@ -86,10 +84,10 @@ body {
   bottom: -35vmax;
   background: radial-gradient(
     closest-side,
-    rgba(233, 185, 73, 0.4),
+    rgba(232, 217, 196, 0.7),
     transparent
   );
-  animation: drift-c 34s ease-in-out infinite alternate;
+  animation: drift-c 36s ease-in-out infinite alternate;
 }
 @keyframes drift-a {
   to {
@@ -111,8 +109,8 @@ body {
   position: absolute;
   border-radius: 9999px;
   opacity: 0;
-  background: #fff3c4;
-  box-shadow: 0 0 8px 2px rgba(233, 185, 73, 0.8);
+  background: #c79a6b;
+  box-shadow: 0 0 6px 1px rgba(199, 154, 107, 0.6);
   animation: twinkle 4s ease-in-out infinite;
 }
 @keyframes twinkle {
@@ -122,13 +120,46 @@ body {
     transform: scale(0.4);
   }
   50% {
-    opacity: 1;
+    opacity: 0.8;
     transform: scale(1);
   }
 }
+
+/* The H logo gently turning in 3D */
+.sway {
+  animation: sway 9s ease-in-out infinite alternate;
+  transform-style: preserve-3d;
+}
+@keyframes sway {
+  from {
+    transform: perspective(700px) rotateY(-24deg) rotateX(4deg);
+  }
+  to {
+    transform: perspective(700px) rotateY(24deg) rotateX(-4deg);
+  }
+}
+
+/* Scrolling brand strip */
+.marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 28s linear infinite;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .foil,
   .silk,
-  .spark {
+  .spark,
+  .sway,
+  .marquee {
     animation: none;
+  }
+  html {
+    scroll-behavior: auto;
   }
 }

@@ -14,7 +14,11 @@ export default function EditProduct() {
     authFetch(`/api/products/${id}`)
       .then((r) => {
         if (!r.ok) {
-          throw new Error(r.status === 404 ? "We couldn't find that product." : "Could not load the product.");
+          throw new Error(
+            r.status === 404
+              ? "We couldn't find that product."
+              : "Could not load the product.",
+          );
         }
         return r.json();
       })
@@ -34,9 +38,17 @@ export default function EditProduct() {
 
   return (
     <SellerLayout title="Edit product" backTo="/seller">
-      {error && <p className="rounded-2xl bg-night/60 p-4 text-rose">{error}</p>}
-      {!product && !error && <p className="text-ivory/60">Loading...</p>}
-      {product && <ProductForm initial={product} submitLabel="Save changes" onSubmit={save} />}
+      {error && (
+        <p className="rounded-2xl bg-paper/80 p-4 text-rose">{error}</p>
+      )}
+      {!product && !error && <p className="text-cocoa/60">Loading...</p>}
+      {product && (
+        <ProductForm
+          initial={product}
+          submitLabel="Save changes"
+          onSubmit={save}
+        />
+      )}
     </SellerLayout>
   );
 }

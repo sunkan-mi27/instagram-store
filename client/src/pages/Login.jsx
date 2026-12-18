@@ -4,7 +4,7 @@ import { API, setToken } from "../lib/api";
 import { BRAND } from "../lib/brand";
 
 const field =
-  "w-full rounded-xl border border-white/15 bg-night/60 px-4 py-3 text-ivory placeholder:text-ivory/40 outline-none focus:border-gold";
+  "w-full rounded-xl border border-cocoa/15 bg-paper/80 px-4 py-3 text-cocoa placeholder:text-cocoa/40 outline-none focus:border-tan";
 
 export default function Login() {
   const nav = useNavigate();
@@ -43,11 +43,11 @@ export default function Login() {
       <p className="foil foil-text font-display text-center text-5xl font-bold">
         {BRAND}
       </p>
-      <p className="mt-2 text-center text-ivory/70">Seller sign in</p>
+      <p className="mt-2 text-center text-cocoa/70">Seller sign in</p>
 
       <form
         onSubmit={submit}
-        className="mt-10 space-y-4 rounded-[2rem] bg-night/60 p-6"
+        className="mt-10 space-y-4 rounded-[2rem] bg-paper/80 p-6"
       >
         <input
           className={field}
@@ -70,7 +70,7 @@ export default function Login() {
         {error && <p className="text-sm text-rose">{error}</p>}
         <button
           disabled={busy}
-          className="foil w-full rounded-full py-3.5 font-semibold text-night disabled:opacity-50"
+          className="foil w-full rounded-full py-3.5 font-semibold text-cream disabled:opacity-50"
         >
           {busy ? "Signing in..." : "Sign in"}
         </button>

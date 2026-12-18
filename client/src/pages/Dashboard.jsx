@@ -4,7 +4,7 @@ import { authFetch } from "../lib/api";
 import SellerLayout from "../components/SellerLayout";
 
 const totalStock = (p) => p.variants.reduce((sum, v) => sum + v.stock, 0);
-const pill = "rounded-full border border-white/15 px-3 py-1.5 text-sm";
+const pill = "rounded-full border border-cocoa/15 px-3 py-1.5 text-sm";
 
 export default function Dashboard() {
   const [products, setProducts] = useState(null);
@@ -57,32 +57,32 @@ export default function Dashboard() {
   return (
     <SellerLayout title="Your products">
       {error && (
-        <p className="mb-4 rounded-2xl bg-night/60 p-4 text-rose">{error}</p>
+        <p className="mb-4 rounded-2xl bg-paper/80 p-4 text-rose">{error}</p>
       )}
-      {!products && !error && <p className="text-ivory/60">Loading...</p>}
+      {!products && !error && <p className="text-cocoa/60">Loading...</p>}
 
       {products && (
         <>
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-night/60 p-4">
+            <div className="rounded-2xl bg-paper/80 p-4">
               <p className="font-display text-3xl font-bold">{live.length}</p>
-              <p className="text-sm text-ivory/60">On sale</p>
+              <p className="text-sm text-cocoa/60">On sale</p>
             </div>
-            <div className="rounded-2xl bg-night/60 p-4">
+            <div className="rounded-2xl bg-paper/80 p-4">
               <p className="font-display text-3xl font-bold">{soldOut}</p>
-              <p className="text-sm text-ivory/60">Sold out</p>
+              <p className="text-sm text-cocoa/60">Sold out</p>
             </div>
           </div>
 
           <Link
             to="/seller/new"
-            className="foil mt-4 block rounded-full py-3.5 text-center font-semibold text-night"
+            className="foil mt-4 block rounded-full py-3.5 text-center font-semibold text-cream"
           >
             Add a product
           </Link>
 
           {products.length === 0 ? (
-            <p className="mt-8 rounded-2xl bg-night/60 p-5 text-ivory/70">
+            <p className="mt-8 rounded-2xl bg-paper/80 p-5 text-cocoa/70">
               No products yet. Add your first piece and you'll get a link to put
               on its Instagram post.
             </p>
@@ -93,7 +93,7 @@ export default function Dashboard() {
                 return (
                   <li
                     key={p.id}
-                    className={`flex gap-4 rounded-2xl bg-night/60 p-3 ${p.isActive ? "" : "opacity-60"}`}
+                    className={`flex gap-4 rounded-2xl bg-paper/80 p-3 ${p.isActive ? "" : "opacity-60"}`}
                   >
                     {p.images[0] ? (
                       <img
@@ -103,7 +103,7 @@ export default function Dashboard() {
                         className="h-24 w-20 rounded-xl object-cover"
                       />
                     ) : (
-                      <div className="flex h-24 w-20 items-center justify-center rounded-xl bg-plum">
+                      <div className="flex h-24 w-20 items-center justify-center rounded-xl bg-sand">
                         <span className="foil foil-text font-display text-3xl font-bold">
                           {p.name[0]}
                         </span>
@@ -113,9 +113,9 @@ export default function Dashboard() {
                       <p className="truncate font-display text-lg font-bold">
                         {p.name}
                       </p>
-                      <p className="text-gold">₦{p.price.toLocaleString()}</p>
+                      <p className="text-tan">₦{p.price.toLocaleString()}</p>
                       <p
-                        className={`text-sm ${!p.isActive || stock === 0 ? "text-rose" : "text-ivory/60"}`}
+                        className={`text-sm ${!p.isActive || stock === 0 ? "text-rose" : "text-cocoa/60"}`}
                       >
                         {!p.isActive
                           ? "Hidden from customers"

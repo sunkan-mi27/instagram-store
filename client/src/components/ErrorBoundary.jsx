@@ -15,17 +15,17 @@ export default class ErrorBoundary extends Component {
   render() {
     if (!this.state.crashed) return this.props.children;
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 text-center text-ivory">
+      <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 text-center text-cocoa">
         <h1 className="font-display text-3xl font-bold">
           Something went wrong
         </h1>
-        <p className="mt-3 text-ivory/70">
+        <p className="mt-3 text-cocoa/70">
           Please refresh the page. If it keeps happening, try again in a few
           minutes.
         </p>
         <button
           onClick={() => window.location.reload()}
-          className="mt-6 rounded-full border border-white/20 px-6 py-3"
+          className="mt-6 rounded-full border border-cocoa/20 px-6 py-3"
         >
           Refresh
         </button>

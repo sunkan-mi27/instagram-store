@@ -57,6 +57,30 @@ router.get("/", requireAuth, async (req, res) => {
 });
 
 // Public product page data (the Instagram link). Only safe fields go out.
+// Everything customers can browse (no stock numbers or private details)
+router.get("/public", async (req, res) => {
+  const products = await prisma.product.findMany({
+    where: { isActive: true },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    select: {
+      slug: true,
+      name: true,
+      price: true,
+      images: true,
+      variants: { select: { stock: true } },
+    },
+  });
+  res.set("Cache-Control", "public, max-age=30");
+  res.json(
+    products.map(({ variants, images, ...p }) => ({
+      ...p,
+      images: images.slice(0, 1),
+      soldOut: variants.every((v) => v.stock <= 0),
+    })),
+  );
+});
+
 router.get("/public/:slug", async (req, res) => {
   const product = await prisma.product.findFirst({
     where: { slug: req.params.slug, isActive: true },
@@ -128,10 +152,12 @@ router.patch("/:id", requireAuth, async (req, res) => {
     ]);
   } catch (err) {
     if (err.code === "P2002") {
-      return res.status(409).json({
-        message:
-          "Two rows have the same size and color. Combine them into one row.",
-      });
+      return res
+        .status(409)
+        .json({
+          message:
+            "Two rows have the same size and color. Combine them into one row.",
+        });
     }
     throw err;
   }

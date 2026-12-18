@@ -2,7 +2,7 @@ import { useState } from "react";
 import { uploadImage } from "../lib/upload";
 
 const field =
-  "w-full rounded-xl border border-white/15 bg-night/60 px-4 py-3 text-ivory placeholder:text-ivory/40 outline-none focus:border-gold";
+  "w-full rounded-xl border border-cocoa/15 bg-paper/80 px-4 py-3 text-cocoa placeholder:text-cocoa/40 outline-none focus:border-tan";
 const MAX_PHOTOS = 5;
 
 // Used by both "Add a product" and "Edit product".
@@ -144,7 +144,7 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
     <form onSubmit={submit} className="space-y-6">
       {/* Photos */}
       <section>
-        <p className="mb-2 text-sm text-ivory/70">
+        <p className="mb-2 text-sm text-cocoa/70">
           Photos (the first one is the cover)
         </p>
         <div className="grid grid-cols-3 gap-3">
@@ -155,7 +155,7 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
             >
               <img src={url} alt="" className="h-full w-full object-cover" />
               {i === 0 && (
-                <span className="absolute left-1.5 top-1.5 rounded-full bg-night/80 px-2 py-0.5 text-xs">
+                <span className="absolute left-1.5 top-1.5 rounded-full bg-paper/90 px-2 py-0.5 text-xs">
                   Cover
                 </span>
               )}
@@ -165,15 +165,15 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
                 onClick={() =>
                   setImages((prev) => prev.filter((u) => u !== url))
                 }
-                className="absolute right-1.5 top-1.5 h-7 w-7 rounded-full bg-night/80 text-lg leading-none"
+                className="absolute right-1.5 top-1.5 h-7 w-7 rounded-full bg-paper/90 text-lg leading-none"
               >
                 ×
               </button>
             </div>
           ))}
           {images.length < MAX_PHOTOS && (
-            <label className="flex aspect-[4/5] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/25 bg-night/40 text-center text-sm text-ivory/70">
-              <span className="text-3xl leading-none text-gold">+</span>
+            <label className="flex aspect-[4/5] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-cocoa/25 bg-paper/60 text-center text-sm text-cocoa/70">
+              <span className="text-3xl leading-none text-tan">+</span>
               <span className="mt-1 px-2">
                 {uploading ? "Uploading..." : "Add photo"}
               </span>
@@ -217,7 +217,7 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
 
       {/* Sizes and colors */}
       <section>
-        <p className="mb-2 text-sm text-ivory/70">
+        <p className="mb-2 text-sm text-cocoa/70">
           Sizes, colors and how many you have
         </p>
         <div className="space-y-2">
@@ -254,7 +254,7 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
                 onClick={() =>
                   setVariants((rows) => rows.filter((_, idx) => idx !== i))
                 }
-                className="w-10 rounded-xl border border-white/15 text-lg disabled:opacity-30"
+                className="w-10 rounded-xl border border-cocoa/15 text-lg disabled:opacity-30"
               >
                 ×
               </button>
@@ -262,7 +262,7 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
           ))}
         </div>
         {hasSavedRows && (
-          <p className="mt-2 text-sm text-ivory/60">
+          <p className="mt-2 text-sm text-cocoa/60">
             Saved rows can't be removed. Set the quantity to 0 and the item
             shows as sold out.
           </p>
@@ -275,7 +275,7 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
               { size: "", color: rows.at(-1)?.color || "", stock: "" },
             ])
           }
-          className="mt-3 rounded-full border border-white/15 px-4 py-2 text-sm"
+          className="mt-3 rounded-full border border-cocoa/15 px-4 py-2 text-sm"
         >
           Add another size or color
         </button>
@@ -284,14 +284,14 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
       {/* One photo per color: this is what the customer sees when they pick that color */}
       {colorList.length > 0 && (
         <section>
-          <p className="mb-2 text-sm text-ivory/70">
+          <p className="mb-2 text-sm text-cocoa/70">
             Photo for each color (optional). Customers see it when they pick
             that color.
           </p>
           <div className="grid grid-cols-3 gap-3">
             {colorList.map(([key, label]) => (
               <div key={key}>
-                <label className="relative block aspect-[4/5] cursor-pointer overflow-hidden rounded-xl border border-dashed border-white/25 bg-night/40">
+                <label className="relative block aspect-[4/5] cursor-pointer overflow-hidden rounded-xl border border-dashed border-cocoa/25 bg-paper/60">
                   {colorImages[key] ? (
                     <img
                       src={colorImages[key]}
@@ -299,7 +299,7 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <span className="flex h-full items-center justify-center text-3xl text-gold">
+                    <span className="flex h-full items-center justify-center text-3xl text-tan">
                       +
                     </span>
                   )}
@@ -311,7 +311,7 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
                     onChange={(e) => onColorPhoto(key, e)}
                   />
                 </label>
-                <p className="mt-1 truncate text-center text-xs text-ivory/70">
+                <p className="mt-1 truncate text-center text-xs text-cocoa/70">
                   {colorUploading === key ? "Uploading..." : label}
                 </p>
                 {colorImages[key] && (
@@ -324,7 +324,7 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
                         ),
                       )
                     }
-                    className="mx-auto block text-xs text-ivory/50 underline"
+                    className="mx-auto block text-xs text-cocoa/50 underline"
                   >
                     Remove
                   </button>
@@ -336,12 +336,12 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
       )}
 
       {error && (
-        <p className="rounded-xl bg-night/60 p-3 text-sm text-rose">{error}</p>
+        <p className="rounded-xl bg-paper/80 p-3 text-sm text-rose">{error}</p>
       )}
 
       <button
         disabled={busy || uploading || !!colorUploading}
-        className="foil w-full rounded-full py-3.5 font-semibold text-night disabled:opacity-50"
+        className="foil w-full rounded-full py-3.5 font-semibold text-cream disabled:opacity-50"
       >
         {busy
           ? "Saving..."
