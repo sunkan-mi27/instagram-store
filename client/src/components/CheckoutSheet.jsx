@@ -5,7 +5,7 @@ import { API } from "../lib/api";
 const field =
   "w-full rounded-xl border border-cocoa/15 bg-paper/80 px-4 py-3 text-cocoa outline-none placeholder:text-cocoa/40 focus:border-tan";
 
-export default function CheckoutSheet({ product, variant, quantity, onClose }) {
+export default function CheckoutSheet({ items, onClose }) {
   const [form, setForm] = useState({
     customerName: "",
     customerPhone: "",
@@ -18,7 +18,7 @@ export default function CheckoutSheet({ product, variant, quantity, onClose }) {
   const [error, setError] = useState("");
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-  const total = product.price * quantity;
+  const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
 
   async function pay() {
     setError("");
@@ -29,7 +29,10 @@ export default function CheckoutSheet({ product, variant, quantity, onClose }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
-          items: [{ variantId: variant.id, quantity }],
+          items: items.map((i) => ({
+            variantId: i.variantId,
+            quantity: i.qty,
+          })),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -63,10 +66,13 @@ export default function CheckoutSheet({ product, variant, quantity, onClose }) {
           </button>
         </div>
 
-        <p className="mt-3 rounded-2xl border border-tan/30 bg-cocoa/5 p-3 text-sm">
-          {product.name} · Size {variant.size} · {variant.color} · Qty{" "}
-          {quantity}
-        </p>
+        <ul className="mt-3 space-y-1 rounded-2xl border border-tan/30 bg-cocoa/5 p-3 text-sm">
+          {items.map((i) => (
+            <li key={i.variantId}>
+              {i.name} · Size {i.size} · {i.color} · Qty {i.qty}
+            </li>
+          ))}
+        </ul>
 
         <div className="mt-4 space-y-3">
           <input

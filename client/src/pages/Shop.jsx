@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { CATEGORIES } from "../lib/categories";
 import { API } from "../lib/api";
 import ProductCard from "../components/ProductCard";
 import usePageTitle from "../hooks/usePageTitle";
@@ -8,6 +10,8 @@ export default function Shop() {
   const [products, setProducts] = useState(null);
   const [error, setError] = useState(false);
   const [q, setQ] = useState("");
+  const [params, setParams] = useSearchParams();
+  const active = CATEGORIES.includes(params.get("c")) ? params.get("c") : "All";
 
   useEffect(() => {
     fetch(`${API}/api/products/public`)
@@ -19,15 +23,40 @@ export default function Shop() {
       .catch(() => setError(true));
   }, []);
 
-  const shown = products?.filter((p) =>
-    p.name.toLowerCase().includes(q.trim().toLowerCase()),
+  // Only show collections that have something in them
+  const collections = products
+    ? CATEGORIES.filter((c) => products.some((p) => p.category === c))
+    : [];
+  const pick = (c) => setParams(c === "All" ? {} : { c });
+
+  const shown = products?.filter(
+    (p) =>
+      (active === "All" || p.category === active) &&
+      p.name.toLowerCase().includes(q.trim().toLowerCase()),
   );
 
   return (
     <main className="mx-auto max-w-6xl px-6 pt-10">
       <h1 className="font-display text-4xl font-bold md:text-5xl">
-        All pieces
+        {active === "All" ? "All pieces" : active}
       </h1>
+      {collections.length > 0 && (
+        <div className="-mx-6 mt-6 flex gap-2 overflow-x-auto px-6 pb-1">
+          {["All", ...collections].map((c) => (
+            <button
+              key={c}
+              onClick={() => pick(c)}
+              className={`shrink-0 rounded-full px-5 py-2 text-sm font-medium transition ${
+                active === c
+                  ? "foil text-cream"
+                  : "border border-cocoa/25 bg-paper/70"
+              }`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}

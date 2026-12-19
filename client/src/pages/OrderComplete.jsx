@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { API } from "../lib/api";
 import { BRAND } from "../lib/brand";
 import usePageTitle from "../hooks/usePageTitle";
+import { useCart } from "../lib/cartContext";
 
 export default function OrderComplete() {
   usePageTitle("Your order");
@@ -11,6 +12,7 @@ export default function OrderComplete() {
   const [state, setState] = useState(reference ? "checking" : "missing");
   const [order, setOrder] = useState(null);
 
+  const { clear } = useCart();
   const [attempt, setAttempt] = useState(0);
 
   // Used by the retry buttons
@@ -30,6 +32,7 @@ export default function OrderComplete() {
       .then((data) => {
         if (cancelled) return;
         setOrder(data);
+        if (data.status !== "PENDING" && data.status !== "CANCELLED") clear();
         setState(
           data.status === "PENDING"
             ? "pending"
@@ -44,7 +47,7 @@ export default function OrderComplete() {
     return () => {
       cancelled = true;
     };
-  }, [reference, attempt]);
+  }, [reference, attempt, clear]);
 
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-6 text-center">

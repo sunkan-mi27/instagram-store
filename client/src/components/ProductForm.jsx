@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CATEGORIES } from "../lib/categories";
 import { uploadImage } from "../lib/upload";
 
 const field =
@@ -13,6 +14,7 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
     initial?.price ? String(initial.price) : "",
   );
   const [description, setDescription] = useState(initial?.description ?? "");
+  const [category, setCategory] = useState(initial?.category ?? "");
   const [images, setImages] = useState(initial?.images ?? []);
   // One photo per color. Keys are lowercase color names.
   const [colorImages, setColorImages] = useState(initial?.colorImages ?? {});
@@ -124,6 +126,7 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
       await onSubmit({
         name: name.trim(),
         description: description.trim(),
+        category,
         price: Number(price),
         images,
         colorImages: keepColors,
@@ -207,6 +210,18 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
         onChange={(e) => setPrice(e.target.value)}
         required
       />
+      <select
+        className={field}
+        value={category}
+        onChange={(e) => setCategory(e.target.value)}
+      >
+        <option value="">Collection (optional)</option>
+        {CATEGORIES.map((c) => (
+          <option key={c} value={c}>
+            {c}
+          </option>
+        ))}
+      </select>
       <textarea
         className={field}
         rows={3}

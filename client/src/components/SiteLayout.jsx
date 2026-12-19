@@ -9,6 +9,24 @@ import {
 } from "../lib/brand";
 import InstallButton from "./InstallButton";
 import InstallPrompt from "./InstallPrompt";
+import CartDrawer from "./CartDrawer";
+import { useCart } from "../lib/cartContext";
+
+function BagIcon({ className = "h-6 w-6" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      aria-hidden
+    >
+      <path d="M5.5 8h13l1 12.5h-15L5.5 8z" strokeLinejoin="round" />
+      <path d="M9 8V6.5a3 3 0 0 1 6 0V8" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 function ChatIcon() {
   return (
@@ -25,6 +43,7 @@ export default function SiteLayout() {
   const { pathname } = useLocation();
   // On a product page the Buy bar sits at the bottom, so the chat button moves up
   const onProduct = pathname.startsWith("/p/");
+  const { count, openCart, drawerOpen } = useCart();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -40,7 +59,7 @@ export default function SiteLayout() {
           <nav className="flex items-center gap-4 text-sm sm:gap-5">
             <Link
               to="/"
-              className="font-medium hover:underline underline-offset-4"
+              className="hidden font-medium hover:underline underline-offset-4 sm:inline"
             >
               Home
             </Link>
@@ -58,6 +77,18 @@ export default function SiteLayout() {
             >
               Instagram
             </a>
+            <button
+              onClick={openCart}
+              aria-label={`Open your bag, ${count} item${count === 1 ? "" : "s"}`}
+              className="relative p-1"
+            >
+              <BagIcon />
+              {count > 0 && (
+                <span className="absolute -right-1.5 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-cocoa px-1 text-[11px] font-semibold text-cream">
+                  {count}
+                </span>
+              )}
+            </button>
             <a
               href={waLink()}
               target="_blank"
@@ -164,6 +195,22 @@ export default function SiteLayout() {
         <span className="hidden sm:inline">WhatsApp</span>
       </a>
 
+      {count > 0 && !drawerOpen && !pathname.startsWith("/order") && (
+        <button
+          onClick={openCart}
+          aria-label={`Open your bag, ${count} item${count === 1 ? "" : "s"}`}
+          className={`fixed right-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-tan text-cream shadow-xl shadow-cocoa/30 transition hover:scale-105 ${
+            onProduct ? "bottom-40" : "bottom-24"
+          }`}
+        >
+          <BagIcon className="h-7 w-7" />
+          <span className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-cocoa px-1 text-xs font-semibold text-cream">
+            {count}
+          </span>
+        </button>
+      )}
+
+      <CartDrawer />
       <InstallPrompt />
     </div>
   );

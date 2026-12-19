@@ -67,6 +67,7 @@ router.get("/public", async (req, res) => {
       slug: true,
       name: true,
       price: true,
+      category: true,
       images: true,
       variants: { select: { stock: true } },
     },
@@ -81,6 +82,53 @@ router.get("/public", async (req, res) => {
   );
 });
 
+// Fresh price and stock for what is in a customer's bag (ids like ?ids=4,9,12)
+router.get("/cart-items", async (req, res) => {
+  const ids = String(req.query.ids || "")
+    .split(",")
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .slice(0, 20);
+  if (ids.length === 0) return res.json([]);
+
+  const variants = await prisma.variant.findMany({
+    where: { id: { in: ids } },
+    select: {
+      id: true,
+      size: true,
+      color: true,
+      stock: true,
+      product: {
+        select: {
+          slug: true,
+          name: true,
+          price: true,
+          images: true,
+          colorImages: true,
+          isActive: true,
+        },
+      },
+    },
+  });
+  res.json(
+    variants
+      .filter((v) => v.product.isActive)
+      .map((v) => ({
+        variantId: v.id,
+        slug: v.product.slug,
+        name: v.product.name,
+        price: v.product.price,
+        size: v.size,
+        color: v.color,
+        stock: v.stock,
+        image:
+          v.product.colorImages?.[v.color.toLowerCase()] ||
+          v.product.images[0] ||
+          null,
+      })),
+  );
+});
+
 router.get("/public/:slug", async (req, res) => {
   const product = await prisma.product.findFirst({
     where: { slug: req.params.slug, isActive: true },
@@ -89,6 +137,7 @@ router.get("/public/:slug", async (req, res) => {
       name: true,
       description: true,
       price: true,
+      category: true,
       images: true,
       colorImages: true,
       variants: {
@@ -152,12 +201,10 @@ router.patch("/:id", requireAuth, async (req, res) => {
     ]);
   } catch (err) {
     if (err.code === "P2002") {
-      return res
-        .status(409)
-        .json({
-          message:
-            "Two rows have the same size and color. Combine them into one row.",
-        });
+      return res.status(409).json({
+        message:
+          "Two rows have the same size and color. Combine them into one row.",
+      });
     }
     throw err;
   }

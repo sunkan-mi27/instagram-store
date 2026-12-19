@@ -33,6 +33,7 @@ model Product {
   price       Int
   images      String[]
   colorImages Json      @default("{}")
+  category    String    @default("")
   isActive    Boolean   @default(true)
   sellerId    Int
   seller      Seller    @relation(fields: [sellerId], references: [id])

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CATEGORIES } from "./categories.js";
 
 // Photos must come from our own Cloudinary account
 const imagePrefix = () =>
@@ -41,6 +42,9 @@ const colorImages = z
   )
   .refine((o) => Object.keys(o).length <= 20, "Too many color photos");
 
+// Empty means "no collection": the product only shows under All
+const category = z.enum(CATEGORIES).or(z.literal(""));
+
 const variant = z.object({
   size: z
     .string()
@@ -72,6 +76,7 @@ export const createProductSchema = z
     price,
     images: images.default([]),
     colorImages: colorImages.default({}),
+    category: category.default(""),
     variants: z
       .array(variant)
       .min(1, "Add at least one size and color")
@@ -90,6 +95,7 @@ export const updateProductSchema = z
     price: price.optional(),
     images: images.optional(),
     colorImages: colorImages.optional(),
+    category: category.optional(),
     isActive: z.boolean().optional(),
     variants: z
       .array(variant.extend({ id: z.number().int().positive().optional() }))

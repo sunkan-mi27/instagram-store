@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { API } from "../lib/api";
 import usePageTitle from "../hooks/usePageTitle";
-import CheckoutSheet from "../components/CheckoutSheet";
+import { useCart } from "../lib/cartContext";
 
 const ease = [0.22, 1, 0.36, 1];
 const list = {
@@ -57,9 +57,9 @@ export default function ProductPage() {
   const [color, setColor] = useState("");
   const [qty, setQty] = useState(1);
   const [picked, setPicked] = useState(null); // a thumbnail the customer tapped
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   usePageTitle(product?.name);
+  const bag = useCart();
 
   useEffect(() => {
     fetch(`${API}/api/products/public/${slug}`)
@@ -129,6 +129,26 @@ export default function ProductPage() {
   const colorPhoto = color ? product.colorImages?.[color.toLowerCase()] : null;
   const mainImage = picked || colorPhoto || product.images[0];
   const hasPick = Boolean(size || color);
+
+  // What goes into the bag
+  const bagItem = selected && {
+    variantId: selected.id,
+    slug: product.slug,
+    name: product.name,
+    image: colorPhoto || product.images[0] || null,
+    size: selected.size,
+    color: selected.color,
+    price: product.price,
+    stock: selected.stock,
+  };
+  const addToBag = () => {
+    bag.add(bagItem, shownQty);
+    bag.openCart(); // shows the bag, with Continue shopping and Checkout
+  };
+  const buyNow = () => {
+    bag.add(bagItem, shownQty);
+    bag.startCheckout();
+  };
 
   const buttonLabel = product.soldOut
     ? "Sold out"
@@ -365,31 +385,40 @@ export default function ProductPage() {
 
       {/* Buy bar */}
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-cocoa/10 bg-paper/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-md items-center gap-4 px-6 py-4 md:max-w-5xl md:justify-end md:px-10">
-          <div>
+        <div className="mx-auto flex max-w-md items-center gap-3 px-4 py-3 md:max-w-5xl md:justify-end md:gap-4 md:px-10">
+          <div className="shrink-0">
             <p className="text-xs text-cocoa/60">Total</p>
-            <p className="font-display text-xl font-bold">
+            <p className="font-display text-lg font-bold md:text-xl">
               ₦{(product.price * shownQty).toLocaleString()}
             </p>
           </div>
-          <motion.button
-            whileTap={{ scale: 0.97 }}
-            disabled={!ready}
-            onClick={() => setCheckoutOpen(true)}
-            className="foil flex-1 rounded-full py-3.5 font-semibold text-cream disabled:opacity-40 disabled:[animation:none] md:max-w-sm"
-          >
-            {buttonLabel}
-          </motion.button>
+          {ready ? (
+            <>
+              <motion.button
+                whileTap={{ scale: 0.97 }}
+                onClick={addToBag}
+                className="flex-1 rounded-full border border-cocoa/40 py-3.5 text-sm font-semibold md:max-w-[12rem] md:text-base"
+              >
+                Add to bag
+              </motion.button>
+              <motion.button
+                whileTap={{ scale: 0.97 }}
+                onClick={buyNow}
+                className="foil flex-1 rounded-full py-3.5 text-sm font-semibold text-cream md:max-w-[12rem] md:text-base"
+              >
+                Buy now
+              </motion.button>
+            </>
+          ) : (
+            <button
+              disabled
+              className="foil flex-1 rounded-full py-3.5 text-sm font-semibold text-cream disabled:opacity-40 disabled:[animation:none] md:max-w-sm md:text-base"
+            >
+              {buttonLabel}
+            </button>
+          )}
         </div>
       </div>
-      {checkoutOpen && ready && (
-        <CheckoutSheet
-          product={product}
-          variant={selected}
-          quantity={shownQty}
-          onClose={() => setCheckoutOpen(false)}
-        />
-      )}
     </main>
   );
 }

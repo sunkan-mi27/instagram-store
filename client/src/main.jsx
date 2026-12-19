@@ -5,6 +5,7 @@ import "./lib/install.js";
 import "./index.css";
 import App from "./App.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import CartProvider from "./components/CartProvider.jsx";
 
 // Lets customers install the site as an app (live site only)
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
@@ -17,7 +18,9 @@ createRoot(document.getElementById("root")).render(
   <StrictMode>
     <ErrorBoundary>
       <BrowserRouter>
-        <App />
+        <CartProvider>
+          <App />
+        </CartProvider>
       </BrowserRouter>
     </ErrorBoundary>
   </StrictMode>,

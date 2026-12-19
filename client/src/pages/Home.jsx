@@ -8,6 +8,7 @@ import {
 } from "motion/react";
 import { API } from "../lib/api";
 import { BRAND, INSTAGRAM, TAGLINE, instaLink, waLink } from "../lib/brand";
+import { CATEGORIES } from "../lib/categories";
 import InstallButton from "../components/InstallButton";
 import LoopVideo from "../components/LoopVideo";
 import ProductCard from "../components/ProductCard";
@@ -172,15 +173,71 @@ function Story() {
   );
 }
 
-function NewIn() {
-  const [products, setProducts] = useState(null);
-  useEffect(() => {
-    fetch(`${API}/api/products/public`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list) => setProducts(list.slice(0, 8)))
-      .catch(() => setProducts([]));
-  }, []);
+function Collections({ products }) {
+  const list = CATEGORIES.map((name) => {
+    const inside = products?.filter((p) => p.category === name) ?? [];
+    return {
+      name,
+      count: inside.length,
+      cover: inside.find((p) => p.images[0])?.images[0],
+    };
+  }).filter((c) => c.count > 0);
 
+  if (products && list.length === 0) return null;
+  return (
+    <section className="mx-auto mt-24 max-w-6xl px-6">
+      <Reveal className="flex items-end justify-between">
+        <h2 className="font-display text-4xl font-bold md:text-5xl">
+          Shop by collection
+        </h2>
+        <Link
+          to="/shop"
+          className="text-sm font-medium underline underline-offset-4"
+        >
+          Shop all
+        </Link>
+      </Reveal>
+      <div className="-mx-6 mt-8 flex snap-x gap-5 overflow-x-auto px-6 pb-4 md:mx-0 md:flex-wrap md:justify-center md:overflow-visible md:px-0">
+        {products
+          ? list.map((c) => (
+              <Link
+                key={c.name}
+                to={`/shop?c=${encodeURIComponent(c.name)}`}
+                className="group w-40 shrink-0 snap-start md:w-44"
+              >
+                <Tilt max={8}>
+                  <div className="aspect-[3/4] overflow-hidden rounded-b-2xl rounded-t-[999px] bg-sand shadow-lg shadow-cocoa/15">
+                    {c.cover ? (
+                      <img
+                        src={c.cover}
+                        alt={c.name}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="grid h-full place-items-center font-display text-4xl text-cocoa/30">
+                        {c.name[0]}
+                      </div>
+                    )}
+                  </div>
+                </Tilt>
+                <p className="mt-3 text-center font-display text-lg font-bold">
+                  {c.name}
+                </p>
+              </Link>
+            ))
+          : Array.from({ length: 5 }, (_, i) => (
+              <div
+                key={i}
+                className="aspect-[3/4] w-40 shrink-0 animate-pulse rounded-t-[999px] rounded-b-2xl bg-sand"
+              />
+            ))}
+      </div>
+    </section>
+  );
+}
+
+function NewIn({ products }) {
   if (products && products.length === 0) return null;
   return (
     <section className="mx-auto mt-24 max-w-6xl px-6">
@@ -195,7 +252,9 @@ function NewIn() {
       </Reveal>
       <div className="mt-8 grid grid-cols-2 gap-5 md:grid-cols-4">
         {products
-          ? products.map((p) => <ProductCard key={p.slug} product={p} />)
+          ? products
+              .slice(0, 8)
+              .map((p) => <ProductCard key={p.slug} product={p} />)
           : Array.from({ length: 4 }, (_, i) => (
               <div
                 key={i}
@@ -295,12 +354,21 @@ function Contact() {
 
 export default function Home() {
   usePageTitle("Effortless outfits");
+  const [products, setProducts] = useState(null);
+  useEffect(() => {
+    fetch(`${API}/api/products/public`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then(setProducts)
+      .catch(() => setProducts([]));
+  }, []);
+
   return (
     <main>
       <Hero />
       <Strip />
+      <Collections products={products} />
       <Story />
-      <NewIn />
+      <NewIn products={products} />
       <Lookbook />
       <Contact />
     </main>
