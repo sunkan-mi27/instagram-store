@@ -8,6 +8,7 @@ import {
   waLink,
 } from "../lib/brand";
 import InstallButton from "./InstallButton";
+import InstallPrompt from "./InstallPrompt";
 
 function ChatIcon() {
   return (
@@ -162,6 +163,8 @@ export default function SiteLayout() {
         <ChatIcon />
         <span className="hidden sm:inline">WhatsApp</span>
       </a>
+
+      <InstallPrompt />
     </div>
   );
 }

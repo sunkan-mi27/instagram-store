@@ -25,9 +25,10 @@ export const isStandalone = () =>
 export const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 
 export async function promptInstall() {
-  if (!deferred) return;
+  if (!deferred) return "unavailable";
   deferred.prompt();
-  await deferred.userChoice;
+  const { outcome } = await deferred.userChoice;
   deferred = null;
   notify();
+  return outcome; // "accepted" or "dismissed"
 }
