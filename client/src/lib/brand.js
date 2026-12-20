@@ -5,6 +5,8 @@ export const WHATSAPP = "2348081122825"; // 0808 112 2825
 export const WHATSAPP_DISPLAY = "0808 112 2825";
 export const INSTAGRAM = "Herssential";
 export const instaLink = `https://instagram.com/${INSTAGRAM}`;
+export const TIKTOK = "herssential";
+export const tiktokLink = `https://www.tiktok.com/@${TIKTOK}`;
 export const waLink = (
   text = `Hello ${BRAND}, I would like to ask about an outfit.`,
 ) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;

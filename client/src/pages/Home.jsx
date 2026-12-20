@@ -7,8 +7,15 @@ import {
   useTransform,
 } from "motion/react";
 import { API } from "../lib/api";
-import { BRAND, INSTAGRAM, TAGLINE, instaLink, waLink } from "../lib/brand";
-import { CATEGORIES } from "../lib/categories";
+import {
+  BRAND,
+  INSTAGRAM,
+  TAGLINE,
+  TIKTOK,
+  instaLink,
+  tiktokLink,
+  waLink,
+} from "../lib/brand";
 import InstallButton from "../components/InstallButton";
 import LoopVideo from "../components/LoopVideo";
 import ProductCard from "../components/ProductCard";
@@ -173,70 +180,6 @@ function Story() {
   );
 }
 
-function Collections({ products }) {
-  const list = CATEGORIES.map((name) => {
-    const inside = products?.filter((p) => p.category === name) ?? [];
-    return {
-      name,
-      count: inside.length,
-      cover: inside.find((p) => p.images[0])?.images[0],
-    };
-  }).filter((c) => c.count > 0);
-
-  if (products && list.length === 0) return null;
-  return (
-    <section className="mx-auto mt-24 max-w-6xl px-6">
-      <Reveal className="flex items-end justify-between">
-        <h2 className="font-display text-4xl font-bold md:text-5xl">
-          Shop by collection
-        </h2>
-        <Link
-          to="/shop"
-          className="text-sm font-medium underline underline-offset-4"
-        >
-          Shop all
-        </Link>
-      </Reveal>
-      <div className="-mx-6 mt-8 flex snap-x gap-5 overflow-x-auto px-6 pb-4 md:mx-0 md:flex-wrap md:justify-center md:overflow-visible md:px-0">
-        {products
-          ? list.map((c) => (
-              <Link
-                key={c.name}
-                to={`/shop?c=${encodeURIComponent(c.name)}`}
-                className="group w-40 shrink-0 snap-start md:w-44"
-              >
-                <Tilt max={8}>
-                  <div className="aspect-[3/4] overflow-hidden rounded-b-2xl rounded-t-[999px] bg-sand shadow-lg shadow-cocoa/15">
-                    {c.cover ? (
-                      <img
-                        src={c.cover}
-                        alt={c.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="grid h-full place-items-center font-display text-4xl text-cocoa/30">
-                        {c.name[0]}
-                      </div>
-                    )}
-                  </div>
-                </Tilt>
-                <p className="mt-3 text-center font-display text-lg font-bold">
-                  {c.name}
-                </p>
-              </Link>
-            ))
-          : Array.from({ length: 5 }, (_, i) => (
-              <div
-                key={i}
-                className="aspect-[3/4] w-40 shrink-0 animate-pulse rounded-t-[999px] rounded-b-2xl bg-sand"
-              />
-            ))}
-      </div>
-    </section>
-  );
-}
-
 function NewIn({ products }) {
   if (products && products.length === 0) return null;
   return (
@@ -254,11 +197,11 @@ function NewIn({ products }) {
         {products
           ? products
               .slice(0, 8)
-              .map((p) => <ProductCard key={p.slug} product={p} />)
+              .map((p) => <ProductCard key={p.slug} product={p} arch />)
           : Array.from({ length: 4 }, (_, i) => (
               <div
                 key={i}
-                className="aspect-[4/5] animate-pulse rounded-2xl bg-sand"
+                className="aspect-[3/4] animate-pulse rounded-b-2xl rounded-t-[999px] bg-sand"
               />
             ))}
       </div>
@@ -321,7 +264,7 @@ function Contact() {
         </h2>
         <p className="mx-auto mt-4 max-w-md text-cocoa/70">
           Message {BRAND} and we will help you find it. New pieces are posted on
-          Instagram first.
+          Instagram and TikTok first.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <a
@@ -339,6 +282,14 @@ function Contact() {
             className="rounded-full border border-cocoa/30 px-7 py-3.5 font-semibold"
           >
             Follow @{INSTAGRAM}
+          </a>
+          <a
+            href={tiktokLink}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-full border border-cocoa/30 px-7 py-3.5 font-semibold"
+          >
+            TikTok @{TIKTOK}
           </a>
         </div>
         <div className="mt-6 flex justify-center text-sm">
@@ -366,7 +317,6 @@ export default function Home() {
     <main>
       <Hero />
       <Strip />
-      <Collections products={products} />
       <Story />
       <NewIn products={products} />
       <Lookbook />

@@ -3,8 +3,10 @@ import {
   BRAND,
   INSTAGRAM,
   TAGLINE,
+  TIKTOK,
   WHATSAPP_DISPLAY,
   instaLink,
+  tiktokLink,
   waLink,
 } from "../lib/brand";
 import InstallButton from "./InstallButton";
@@ -43,6 +45,7 @@ export default function SiteLayout() {
   const { pathname } = useLocation();
   // On a product page the Buy bar sits at the bottom, so the chat button moves up
   const onProduct = pathname.startsWith("/p/");
+  const onShop = pathname === "/shop"; // there the button says Home, everywhere else it says Shop
   const { count, openCart, drawerOpen } = useCart();
 
   return (
@@ -58,16 +61,10 @@ export default function SiteLayout() {
           </Link>
           <nav className="flex items-center gap-4 text-sm sm:gap-5">
             <Link
-              to="/"
-              className="hidden font-medium hover:underline underline-offset-4 sm:inline"
-            >
-              Home
-            </Link>
-            <Link
-              to="/shop"
+              to={onShop ? "/" : "/shop"}
               className="font-medium hover:underline underline-offset-4"
             >
-              Shop
+              {onShop ? "Home" : "Shop"}
             </Link>
             <a
               href={instaLink}
@@ -76,6 +73,14 @@ export default function SiteLayout() {
               className="hidden hover:underline underline-offset-4 sm:inline"
             >
               Instagram
+            </a>
+            <a
+              href={tiktokLink}
+              target="_blank"
+              rel="noreferrer"
+              className="hidden hover:underline underline-offset-4 sm:inline"
+            >
+              TikTok
             </a>
             <button
               onClick={openCart}
@@ -158,6 +163,16 @@ export default function SiteLayout() {
                   className="hover:underline"
                 >
                   Instagram @{INSTAGRAM}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={tiktokLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:underline"
+                >
+                  TikTok @{TIKTOK}
                 </a>
               </li>
             </ul>
