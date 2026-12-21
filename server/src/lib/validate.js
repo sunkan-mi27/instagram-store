@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CATEGORIES } from "./categories.js";
+import { STATES } from "./delivery.js";
 
 // Photos must come from our own Cloudinary account
 const imagePrefix = () =>
@@ -133,36 +134,70 @@ export const loginSchema = z.object({
 export const firstError = (error) =>
   error.issues[0]?.message ?? "Invalid request";
 
-export const checkoutSchema = z.object({
-  items: z
-    .array(
-      z.object({
-        variantId: z.number().int().positive(),
-        quantity: z
-          .number()
-          .int()
-          .min(1, "Quantity must be at least 1")
-          .max(10, "Maximum 10 per item"),
-      }),
-    )
-    .min(1, "Your bag is empty")
-    .max(10),
-  customerName: z.string().trim().min(2, "Enter your full name").max(80),
-  customerPhone: z
-    .string()
-    .trim()
-    .regex(/^\+?[0-9][0-9\s-]{6,17}$/, "Enter a valid phone number"),
-  customerEmail: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email("Enter a valid email")
-    .max(120),
-  address: z
-    .string()
-    .trim()
-    .min(5, "Enter your full delivery address")
-    .max(200),
-  city: z.string().trim().min(2, "Enter your city").max(60),
-  state: z.string().trim().min(2, "Enter your state").max(60),
-});
+export const checkoutSchema = z
+  .object({
+    items: z
+      .array(
+        z.object({
+          variantId: z.number().int().positive(),
+          quantity: z
+            .number()
+            .int()
+            .min(1, "Quantity must be at least 1")
+            .max(10, "Maximum 10 per item"),
+        }),
+      )
+      .min(1, "Your bag is empty")
+      .max(10),
+    customerName: z.string().trim().min(2, "Enter your full name").max(80),
+    customerPhone: z
+      .string()
+      .trim()
+      .regex(/^\+?[0-9][0-9\s-]{6,17}$/, "Enter a valid phone number"),
+    customerEmail: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .email("Enter a valid email")
+      .max(120),
+    deliveryMethod: z.enum(["DELIVERY", "PICKUP"]).default("DELIVERY"),
+    address: z.string().trim().max(200).default(""),
+    city: z.string().trim().max(60).default(""),
+    state: z.string().trim().max(60).default(""),
+  })
+  .superRefine((v, ctx) => {
+    if (v.deliveryMethod !== "DELIVERY") return;
+    if (v.address.length < 5)
+      ctx.addIssue({
+        code: "custom",
+        path: ["address"],
+        message: "Enter your full delivery address",
+      });
+    if (v.city.length < 2)
+      ctx.addIssue({
+        code: "custom",
+        path: ["city"],
+        message: "Enter your city",
+      });
+    if (!STATES.includes(v.state))
+      ctx.addIssue({
+        code: "custom",
+        path: ["state"],
+        message: "Choose your state",
+      });
+  });
+
+export const deliverySettingsSchema = z
+  .object({
+    fees: z.record(
+      z.string(),
+      z.number().int("Fees must be whole naira").min(0).max(200000),
+    ),
+    freeAbove: z.number().int().min(0).max(100000000),
+    pickupEnabled: z.boolean(),
+    pickupAddress: z.string().trim().max(200),
+  })
+  .refine(
+    (o) => Object.keys(o.fees).every((s) => STATES.includes(s)),
+    "Unknown state in the fee list",
+  );

@@ -73,6 +73,11 @@ export default function OrderComplete() {
               </li>
             ))}
           </ul>
+          <p className="mt-4 text-sm text-cocoa/70">
+            {order.deliveryMethod === "PICKUP"
+              ? "Pickup: we will message you on WhatsApp with the details."
+              : `Delivery: ${order.deliveryFee > 0 ? `₦${order.deliveryFee.toLocaleString()}` : "free"}. It takes 3 to 5 days.`}
+          </p>
           <p className="mt-5 text-xs text-cocoa/50">
             Order reference: {order.reference}
           </p>

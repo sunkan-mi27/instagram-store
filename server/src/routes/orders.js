@@ -4,6 +4,9 @@ import rateLimit from "express-rate-limit";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
 import { checkoutSchema, firstError } from "../lib/validate.js";
+import { deliveryFee } from "../lib/delivery.js";
+import { loadDelivery } from "../lib/deliveryStore.js";
+import { notifyNewOrder } from "../lib/notify.js";
 
 const router = Router();
 const PAYSTACK = "https://api.paystack.co";
@@ -62,7 +65,7 @@ async function settleOrder(reference) {
     return order;
   }
 
-  return prisma.$transaction(async (tx) => {
+  const settled = await prisma.$transaction(async (tx) => {
     const claimed = await tx.order.updateMany({
       where: { id: order.id, status: "PENDING" },
       data: { status: "PAID" },
@@ -85,21 +88,28 @@ async function settleOrder(reference) {
         }
       }
     }
-    return tx.order.findUnique({
+    const updated = await tx.order.findUnique({
       where: { id: order.id },
       include: { items: true },
     });
+    return { updated, first: claimed.count === 1 };
   });
+
+  // Only the first confirmation sends alerts. A failed alert never blocks the order.
+  if (settled.first) {
+    notifyNewOrder(settled.updated).catch((err) =>
+      console.error("Alert failed:", err.message),
+    );
+  }
+  return settled.updated;
 }
 
 // Customer starts checkout
 router.post("/", checkoutLimiter, async (req, res) => {
   if (!process.env.PAYSTACK_SECRET_KEY) {
-    return res
-      .status(503)
-      .json({
-        message: "Payments are not set up yet. Please message the seller.",
-      });
+    return res.status(503).json({
+      message: "Payments are not set up yet. Please message the seller.",
+    });
   }
   const parsed = checkoutSchema.safeParse(req.body);
   if (!parsed.success)
@@ -121,7 +131,7 @@ router.post("/", checkoutLimiter, async (req, res) => {
       .json({ message: "One of the items is no longer available" });
   }
 
-  let total = 0;
+  let subtotal = 0;
   const orderItems = [];
   for (const v of variants) {
     const quantity = wanted.get(v.id);
@@ -130,7 +140,7 @@ router.post("/", checkoutLimiter, async (req, res) => {
         message: `${v.product.name} (${v.size}, ${v.color}) is no longer available in that quantity`,
       });
     }
-    total += v.product.price * quantity;
+    subtotal += v.product.price * quantity;
     orderItems.push({
       variantId: v.id,
       productName: v.product.name,
@@ -141,9 +151,38 @@ router.post("/", checkoutLimiter, async (req, res) => {
     });
   }
 
+  // The fee is worked out here from her saved settings, never taken from the browser
+  const delivery = await loadDelivery();
+  const fee = deliveryFee(
+    delivery,
+    customer.deliveryMethod,
+    customer.state,
+    subtotal,
+  );
+  if (fee === null) {
+    return res.status(400).json({
+      message:
+        customer.deliveryMethod === "PICKUP"
+          ? "Pickup is not available right now"
+          : "We do not deliver to that state yet",
+    });
+  }
+  const total = subtotal + fee;
+  const place =
+    customer.deliveryMethod === "PICKUP"
+      ? { address: "Store pickup", city: "-", state: "-" }
+      : {};
+
   const reference = `HE-${Date.now().toString(36)}-${crypto.randomBytes(4).toString("hex")}`;
   const order = await prisma.order.create({
-    data: { reference, ...customer, total, items: { create: orderItems } },
+    data: {
+      reference,
+      ...customer,
+      ...place,
+      deliveryFee: fee,
+      total,
+      items: { create: orderItems },
+    },
   });
 
   let init;
@@ -206,6 +245,8 @@ router.get("/verify/:reference", verifyLimiter, async (req, res) => {
     reference: order.reference,
     status: order.status,
     total: order.total,
+    deliveryFee: order.deliveryFee,
+    deliveryMethod: order.deliveryMethod,
     items: order.items.map((i) => ({
       productName: i.productName,
       size: i.size,

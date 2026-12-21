@@ -63,6 +63,8 @@ model Order {
   city          String
   state         String
   total         Int
+  deliveryMethod String     @default("DELIVERY")
+  deliveryFee   Int         @default(0)
   status        OrderStatus @default(PENDING)
   items         OrderItem[]
   createdAt     DateTime    @default(now())
@@ -79,4 +81,18 @@ model OrderItem {
   color       String
   quantity    Int
   unitPrice   Int
+}
+
+model Setting {
+  key   String @id
+  value Json
+}
+
+model PushSubscription {
+  id        Int      @id @default(autoincrement())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  sellerId  Int
+  createdAt DateTime @default(now())
 }

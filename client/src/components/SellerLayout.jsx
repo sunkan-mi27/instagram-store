@@ -32,6 +32,12 @@ export default function SellerLayout({ title, backTo, children }) {
           >
             Orders
           </Link>
+          <Link
+            to="/seller/settings"
+            className="text-sm text-tan underline-offset-4 hover:underline"
+          >
+            Settings
+          </Link>
           <button
             onClick={logout}
             className="text-sm text-cocoa/60 underline-offset-4 hover:underline"

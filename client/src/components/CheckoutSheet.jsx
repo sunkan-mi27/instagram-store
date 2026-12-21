@@ -1,9 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { API } from "../lib/api";
+import { STATES } from "../lib/states";
 
 const field =
   "w-full rounded-xl border border-cocoa/15 bg-paper/80 px-4 py-3 text-cocoa outline-none placeholder:text-cocoa/40 focus:border-tan";
+
+// Same rule the server uses. The server always works out the real fee itself.
+function feeFor(d, method, state, subtotal) {
+  if (!d) return null;
+  if (method === "PICKUP") return d.pickupEnabled ? 0 : null;
+  if (!state) return null;
+  if (d.freeAbove > 0 && subtotal >= d.freeAbove) return 0;
+  return Number.isInteger(d.fees[state]) ? d.fees[state] : null;
+}
 
 export default function CheckoutSheet({ items, onClose }) {
   const [form, setForm] = useState({
@@ -14,11 +24,23 @@ export default function CheckoutSheet({ items, onClose }) {
     city: "",
     state: "",
   });
+  const [method, setMethod] = useState("DELIVERY");
+  const [delivery, setDelivery] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    fetch(`${API}/api/settings/delivery`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setDelivery)
+      .catch(() => {});
+  }, []);
+
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-  const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const fee = feeFor(delivery, method, form.state, subtotal);
+  const total = subtotal + (fee ?? 0);
+  const pickup = method === "PICKUP";
 
   async function pay() {
     setError("");
@@ -29,6 +51,7 @@ export default function CheckoutSheet({ items, onClose }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          deliveryMethod: method,
           items: items.map((i) => ({
             variantId: i.variantId,
             quantity: i.qty,
@@ -51,16 +74,28 @@ export default function CheckoutSheet({ items, onClose }) {
     }
   }
 
+  const choice = (value, label) => (
+    <button
+      type="button"
+      onClick={() => setMethod(value)}
+      className={`flex-1 rounded-full py-2.5 text-sm font-medium transition ${
+        method === value ? "foil text-cream" : "border border-cocoa/25"
+      }`}
+    >
+      {label}
+    </button>
+  );
+
   return (
-    <div className="fixed inset-0 z-20 flex items-end justify-center bg-cocoa/50 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-cocoa/50 backdrop-blur-sm md:items-center">
       <motion.div
         initial={{ y: "100%" }}
         animate={{ y: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] border border-cocoa/10 bg-paper p-6"
+        className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] border border-cocoa/10 bg-paper p-6 md:rounded-[2rem]"
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-2xl font-bold">Delivery details</h2>
+          <h2 className="font-display text-2xl font-bold">Checkout</h2>
           <button onClick={onClose} className="text-sm text-cocoa/60 underline">
             Close
           </button>
@@ -73,6 +108,13 @@ export default function CheckoutSheet({ items, onClose }) {
             </li>
           ))}
         </ul>
+
+        {delivery?.pickupEnabled && (
+          <div className="mt-4 flex gap-2">
+            {choice("DELIVERY", "Delivery")}
+            {choice("PICKUP", "Pickup")}
+          </div>
+        )}
 
         <div className="mt-4 space-y-3">
           <input
@@ -98,26 +140,76 @@ export default function CheckoutSheet({ items, onClose }) {
             value={form.customerEmail}
             onChange={set("customerEmail")}
           />
-          <input
-            className={field}
-            placeholder="Delivery address"
-            autoComplete="street-address"
-            value={form.address}
-            onChange={set("address")}
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <input
-              className={field}
-              placeholder="City"
-              value={form.city}
-              onChange={set("city")}
-            />
-            <input
-              className={field}
-              placeholder="State"
-              value={form.state}
-              onChange={set("state")}
-            />
+          {pickup ? (
+            <p className="rounded-xl bg-sand/60 p-3 text-sm">
+              {delivery?.pickupAddress
+                ? `Pick up at: ${delivery.pickupAddress}`
+                : "We will message you on WhatsApp with the pickup address and time."}
+            </p>
+          ) : (
+            <>
+              <input
+                className={field}
+                placeholder="Delivery address"
+                autoComplete="street-address"
+                value={form.address}
+                onChange={set("address")}
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  className={field}
+                  placeholder="City"
+                  value={form.city}
+                  onChange={set("city")}
+                />
+                <select
+                  className={field}
+                  value={form.state}
+                  onChange={set("state")}
+                  aria-label="State"
+                >
+                  <option value="">State</option>
+                  {STATES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="mt-5 space-y-1 border-t border-cocoa/10 pt-4 text-sm">
+          <div className="flex justify-between">
+            <span className="text-cocoa/70">Items</span>
+            <span>₦{subtotal.toLocaleString()}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-cocoa/70">
+              {pickup ? "Pickup" : "Delivery"}
+            </span>
+            <span>
+              {fee === null
+                ? "Choose your state"
+                : fee === 0
+                  ? "Free"
+                  : `₦${fee.toLocaleString()}`}
+            </span>
+          </div>
+          {!pickup &&
+            delivery?.freeAbove > 0 &&
+            subtotal < delivery.freeAbove && (
+              <p className="pt-1 text-xs text-tan">
+                Free delivery on orders of ₦
+                {delivery.freeAbove.toLocaleString()} and above
+              </p>
+            )}
+          <div className="flex items-baseline justify-between pt-2">
+            <span className="font-medium">Total</span>
+            <span className="font-display text-2xl font-bold">
+              ₦{total.toLocaleString()}
+            </span>
           </div>
         </div>
 
@@ -129,10 +221,14 @@ export default function CheckoutSheet({ items, onClose }) {
 
         <button
           onClick={pay}
-          disabled={busy}
+          disabled={busy || fee === null}
           className="foil mt-5 w-full rounded-full py-3.5 font-semibold text-cream disabled:opacity-50"
         >
-          {busy ? "Opening payment..." : `Pay ₦${total.toLocaleString()}`}
+          {busy
+            ? "Opening payment..."
+            : fee === null
+              ? "Choose your state"
+              : `Pay ₦${total.toLocaleString()}`}
         </button>
         <p className="mt-3 text-center text-xs text-cocoa/50">
           Payment is handled securely by Paystack. We never see your card

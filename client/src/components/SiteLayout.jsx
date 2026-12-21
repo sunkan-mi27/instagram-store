@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
 import {
   BRAND,
+  CONTACT_EMAIL,
   INSTAGRAM,
   TAGLINE,
   TIKTOK,
@@ -133,6 +134,26 @@ export default function SiteLayout() {
                 </Link>
               </li>
               <li>
+                <Link to="/delivery" className="hover:underline">
+                  Delivery
+                </Link>
+              </li>
+              <li>
+                <Link to="/returns" className="hover:underline">
+                  Returns
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacy" className="hover:underline">
+                  Privacy
+                </Link>
+              </li>
+              <li>
+                <Link to="/terms" className="hover:underline">
+                  Terms
+                </Link>
+              </li>
+              <li>
                 <InstallButton
                   className="underline underline-offset-4 hover:no-underline"
                   hintClassName="mt-2 max-w-[14rem] text-xs text-cream/60"
@@ -173,6 +194,11 @@ export default function SiteLayout() {
                   className="hover:underline"
                 >
                   TikTok @{TIKTOK}
+                </a>
+              </li>
+              <li>
+                <a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline">
+                  {CONTACT_EMAIL}
                 </a>
               </li>
             </ul>

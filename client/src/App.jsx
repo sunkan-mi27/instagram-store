@@ -12,6 +12,8 @@ import Orders from "./pages/Orders";
 import Home from "./pages/Home";
 import Shop from "./pages/Shop";
 import SiteLayout from "./components/SiteLayout";
+import Settings from "./pages/Settings";
+import Policy from "./pages/Policy";
 
 export default function App() {
   return (
@@ -22,11 +24,23 @@ export default function App() {
         <Route element={<SiteLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
+          <Route path="/delivery" element={<Policy slug="delivery" />} />
+          <Route path="/returns" element={<Policy slug="returns" />} />
+          <Route path="/privacy" element={<Policy slug="privacy" />} />
+          <Route path="/terms" element={<Policy slug="terms" />} />
           <Route path="/p/:slug" element={<ProductPage />} />
           <Route path="/order/complete" element={<OrderComplete />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="/seller/login" element={<Login />} />
+        <Route
+          path="/seller/settings"
+          element={
+            <RequireAuth>
+              <Settings />
+            </RequireAuth>
+          }
+        />
         <Route
           path="/seller/orders"
           element={

@@ -87,6 +87,13 @@ export default function Orders() {
             </ul>
             <p className="mt-2 font-display text-lg font-bold">
               ₦{o.total.toLocaleString()}
+              <span className="ml-2 font-sans text-xs font-normal text-cocoa/60">
+                {o.deliveryMethod === "PICKUP"
+                  ? "Store pickup"
+                  : o.deliveryFee > 0
+                    ? `includes ₦${o.deliveryFee.toLocaleString()} delivery`
+                    : "free delivery"}
+              </span>
             </p>
 
             <div className="mt-3 text-sm text-cocoa/80">
@@ -97,7 +104,9 @@ export default function Orders() {
                 {o.customerEmail && ` · ${o.customerEmail}`}
               </p>
               <p>
-                {o.address}, {o.city}, {o.state}
+                {o.deliveryMethod === "PICKUP"
+                  ? "Customer will collect from the store"
+                  : `${o.address}, ${o.city}, ${o.state}`}
               </p>
             </div>
 
