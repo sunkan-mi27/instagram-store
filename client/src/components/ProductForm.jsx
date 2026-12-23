@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { CATEGORIES } from "../lib/categories";
+import { uploadVideo } from "../lib/upload";
+import { videoPoster } from "../lib/video";
 import { uploadImage } from "../lib/upload";
 
 const field =
@@ -15,6 +17,8 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
   );
   const [description, setDescription] = useState(initial?.description ?? "");
   const [category, setCategory] = useState(initial?.category ?? "");
+  const [video, setVideo] = useState(initial?.video ?? "");
+  const [videoBusy, setVideoBusy] = useState(false);
   const [images, setImages] = useState(initial?.images ?? []);
   // One photo per color. Keys are lowercase color names.
   const [colorImages, setColorImages] = useState(initial?.colorImages ?? {});
@@ -81,6 +85,25 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
     }
   }
 
+  async function onVideo(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    setVideoBusy(true);
+    try {
+      setVideo(await uploadVideo(file));
+    } catch (err) {
+      setError(
+        err instanceof TypeError
+          ? "Upload failed. Check your internet and try again."
+          : err.message,
+      );
+    } finally {
+      setVideoBusy(false);
+    }
+  }
+
   const setVariant = (i, key, value) =>
     setVariants((rows) =>
       rows.map((r, idx) => (idx === i ? { ...r, [key]: value } : r)),
@@ -127,6 +150,7 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
         name: name.trim(),
         description: description.trim(),
         category,
+        video,
         price: Number(price),
         images,
         colorImages: keepColors,
@@ -191,6 +215,44 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
             </label>
           )}
         </div>
+      </section>
+
+      {/* Video */}
+      <section>
+        <p className="mb-2 text-sm text-cocoa/70">
+          Product video (optional, up to 30 seconds)
+        </p>
+        {video ? (
+          <div className="flex items-center gap-4">
+            <img
+              src={videoPoster(video)}
+              alt=""
+              className="h-28 w-20 rounded-xl object-cover"
+            />
+            <div className="text-sm">
+              <p>Video added</p>
+              <button
+                type="button"
+                onClick={() => setVideo("")}
+                className="mt-1 text-cocoa/70 underline"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        ) : (
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-cocoa/25 bg-paper/60 px-4 py-3 text-sm text-cocoa/70">
+            <span className="text-xl leading-none text-tan">+</span>
+            {videoBusy ? "Uploading video..." : "Add video"}
+            <input
+              type="file"
+              accept="video/*"
+              hidden
+              disabled={videoBusy}
+              onChange={onVideo}
+            />
+          </label>
+        )}
       </section>
 
       <input
@@ -355,7 +417,7 @@ export default function ProductForm({ initial, submitLabel, onSubmit }) {
       )}
 
       <button
-        disabled={busy || uploading || !!colorUploading}
+        disabled={busy || uploading || videoBusy || !!colorUploading}
         className="foil w-full rounded-full py-3.5 font-semibold text-cream disabled:opacity-50"
       >
         {busy

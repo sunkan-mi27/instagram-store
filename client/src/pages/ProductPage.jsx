@@ -4,6 +4,10 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { API } from "../lib/api";
 import usePageTitle from "../hooks/usePageTitle";
 import { useCart } from "../lib/cartContext";
+import { BRAND, waLink } from "../lib/brand";
+import { videoPoster, videoSrc } from "../lib/video";
+import { parseSizeGuide } from "../lib/sizeGuide";
+import SizeGuide from "../components/SizeGuide";
 
 const ease = [0.22, 1, 0.36, 1];
 const list = {
@@ -60,6 +64,17 @@ export default function ProductPage() {
 
   usePageTitle(product?.name);
   const bag = useCart();
+  const [showVideo, setShowVideo] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideRows, setGuideRows] = useState([]);
+
+  // The size chart, if she has added one
+  useEffect(() => {
+    fetch(`${API}/api/settings/size-guide`)
+      .then((r) => (r.ok ? r.json() : { text: "" }))
+      .then((d) => setGuideRows(parseSizeGuide(d.text)))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetch(`${API}/api/products/public/${slug}`)
@@ -113,6 +128,7 @@ export default function ProductPage() {
   function pickColor(c) {
     setColor(c);
     setPicked(null);
+    setShowVideo(false);
     if (size && stockOf(size, c) <= 0) {
       const alt = product.variants.find((v) => v.color === c && v.stock > 0);
       if (alt) setSize(alt.size);
@@ -150,6 +166,12 @@ export default function ProductPage() {
     bag.startCheckout();
   };
 
+  // A ready-made WhatsApp message with her pick and the link, so ordering by chat is one tap
+  const pageLink = typeof window === "undefined" ? "" : window.location.href;
+  const waText = selected
+    ? `Hello ${BRAND}, I would like to order:\n${product.name}\nSize ${selected.size}, ${selected.color}, Qty ${shownQty}\n₦${(product.price * shownQty).toLocaleString()}\n${pageLink}`
+    : `Hello ${BRAND}, I am interested in ${product.name} (₦${product.price.toLocaleString()}).\n${pageLink}`;
+
   const buttonLabel = product.soldOut
     ? "Sold out"
     : !size || !color
@@ -180,7 +202,19 @@ export default function ProductPage() {
             transition={{ duration: 1, ease }}
             className="relative mx-4 aspect-[4/5] overflow-hidden rounded-[2rem] md:mx-0 md:max-h-[78vh] shadow-2xl shadow-cocoa/30"
           >
-            {mainImage ? (
+            {showVideo && product.video ? (
+              <video
+                key="product-video"
+                src={videoSrc(product.video)}
+                poster={videoPoster(product.video)}
+                controls
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            ) : mainImage ? (
               <AnimatePresence initial={false}>
                 <motion.img
                   key={mainImage}
@@ -200,8 +234,8 @@ export default function ProductPage() {
                 </span>
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-cream/70 via-transparent to-transparent" />
-            {!product.soldOut && hasPick && (
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-cream/70 via-transparent to-transparent" />
+            {!product.soldOut && hasPick && !showVideo && (
               <div className="absolute inset-x-4 bottom-4 flex flex-wrap gap-2">
                 {size && (
                   <span className="rounded-full bg-paper/90 px-3 py-1 text-xs font-medium backdrop-blur">
@@ -227,14 +261,37 @@ export default function ProductPage() {
             )}
           </motion.div>
 
-          {product.images.length > 1 && (
+          {(product.images.length > 1 || product.video) && (
             <div className="mx-4 mt-3 flex gap-2 overflow-x-auto md:mx-0">
+              {product.video && (
+                <button
+                  onClick={() => setShowVideo(true)}
+                  aria-label="Play video"
+                  className={`relative h-16 w-14 shrink-0 overflow-hidden rounded-xl border ${
+                    showVideo ? "border-tan" : "border-cocoa/15"
+                  }`}
+                >
+                  <img
+                    src={videoPoster(product.video)}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                  <span className="absolute inset-0 grid place-items-center bg-cocoa/30 text-cream">
+                    ▶
+                  </span>
+                </button>
+              )}
               {product.images.map((url) => (
                 <button
                   key={url}
-                  onClick={() => setPicked(url)}
+                  onClick={() => {
+                    setPicked(url);
+                    setShowVideo(false);
+                  }}
                   className={`h-16 w-14 shrink-0 overflow-hidden rounded-xl border ${
-                    mainImage === url ? "border-tan" : "border-cocoa/15"
+                    mainImage === url && !showVideo
+                      ? "border-tan"
+                      : "border-cocoa/15"
                   }`}
                 >
                   <img
@@ -283,9 +340,20 @@ export default function ProductPage() {
             </motion.p>
           ) : (
             <>
-              <motion.p variants={item} className="mt-8 text-sm text-cocoa/60">
-                Size
-              </motion.p>
+              <motion.div
+                variants={item}
+                className="mt-8 flex items-center justify-between text-sm"
+              >
+                <span className="text-cocoa/60">Size</span>
+                {guideRows.length > 1 && (
+                  <button
+                    onClick={() => setGuideOpen(true)}
+                    className="underline underline-offset-4"
+                  >
+                    Size guide
+                  </button>
+                )}
+              </motion.div>
               <motion.div variants={item} className="mt-2 flex flex-wrap gap-2">
                 {sizes.map((s) => (
                   <Chip
@@ -380,6 +448,14 @@ export default function ProductPage() {
               )}
             </>
           )}
+          <a
+            href={waLink(waText)}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-6 block rounded-full border border-cocoa/30 py-3 text-center text-sm font-semibold"
+          >
+            Order on WhatsApp instead
+          </a>
         </motion.section>
       </div>
 
@@ -419,6 +495,9 @@ export default function ProductPage() {
           )}
         </div>
       </div>
+      {guideOpen && (
+        <SizeGuide rows={guideRows} onClose={() => setGuideOpen(false)} />
+      )}
     </main>
   );
 }

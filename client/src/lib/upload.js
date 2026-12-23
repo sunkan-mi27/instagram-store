@@ -42,3 +42,30 @@ export async function uploadImage(file) {
   // f_auto,q_auto = Cloudinary sends the smallest good-looking version to each phone
   return data.secure_url.replace("/upload/", "/upload/f_auto,q_auto,w_1000/");
 }
+
+// Short product videos go straight to Cloudinary. Phones can record big files, so we cap the size.
+export async function uploadVideo(file) {
+  if (!CLOUD || !PRESET) {
+    throw new Error(
+      "Video upload isn't set up yet. Add the Cloudinary settings to client/.env and restart.",
+    );
+  }
+  if (!file.type.startsWith("video/"))
+    throw new Error("Please choose a video file.");
+  if (file.size > 60 * 1024 * 1024) {
+    throw new Error(
+      "That video is too big. Keep it under 60 MB (about 30 seconds).",
+    );
+  }
+  const body = new FormData();
+  body.append("file", file);
+  body.append("upload_preset", PRESET);
+
+  const res = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUD}/video/upload`,
+    { method: "POST", body },
+  );
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || "Video upload failed");
+  return data.secure_url;
+}

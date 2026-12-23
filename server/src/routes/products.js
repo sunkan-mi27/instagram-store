@@ -138,6 +138,7 @@ router.get("/public/:slug", async (req, res) => {
       description: true,
       price: true,
       category: true,
+      video: true,
       images: true,
       colorImages: true,
       variants: {

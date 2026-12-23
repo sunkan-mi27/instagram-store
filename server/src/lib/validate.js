@@ -8,6 +8,19 @@ const imagePrefix = () =>
     ? `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/`
     : "https://res.cloudinary.com/";
 
+// Videos must come from our own Cloudinary account too
+const videoPrefix = () =>
+  process.env.CLOUDINARY_CLOUD_NAME
+    ? `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/video/upload/`
+    : "https://res.cloudinary.com/";
+const video = z
+  .string()
+  .max(500)
+  .refine(
+    (u) => u === "" || u.startsWith(videoPrefix()),
+    "Videos must be uploaded through the app",
+  );
+
 const name = z
   .string()
   .trim()
@@ -78,6 +91,7 @@ export const createProductSchema = z
     images: images.default([]),
     colorImages: colorImages.default({}),
     category: category.default(""),
+    video: video.default(""),
     variants: z
       .array(variant)
       .min(1, "Add at least one size and color")
@@ -97,6 +111,7 @@ export const updateProductSchema = z
     images: images.optional(),
     colorImages: colorImages.optional(),
     category: category.optional(),
+    video: video.optional(),
     isActive: z.boolean().optional(),
     variants: z
       .array(variant.extend({ id: z.number().int().positive().optional() }))
@@ -201,3 +216,8 @@ export const deliverySettingsSchema = z
     (o) => Object.keys(o.fees).every((s) => STATES.includes(s)),
     "Unknown state in the fee list",
   );
+
+// The size chart is typed by the seller as lines of comma-separated values
+export const sizeGuideSchema = z.object({
+  text: z.string().max(3000, "That is too long"),
+});

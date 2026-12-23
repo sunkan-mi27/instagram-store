@@ -108,6 +108,69 @@ function Alerts() {
   );
 }
 
+function SizeGuideEditor() {
+  const [text, setText] = useState(null);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    fetch(`${API}/api/settings/size-guide`)
+      .then((r) => r.json())
+      .then((d) => setText(d.text))
+      .catch(() => setMsg("Could not load the size guide."));
+  }, []);
+
+  async function save() {
+    setBusy(true);
+    setMsg("");
+    try {
+      const res = await authFetch("/api/settings/size-guide", {
+        method: "PUT",
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json().catch(() => ({}));
+      setMsg(
+        res.ok
+          ? "Saved. Customers see it on every product page."
+          : data.message || "Could not save.",
+      );
+    } catch (e) {
+      setMsg(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (text === null)
+    return <section className={box}>{msg || "Loading size guide..."}</section>;
+  return (
+    <section className={box}>
+      <h2 className="font-display text-xl font-bold">Size guide</h2>
+      <p className="mt-1 text-sm text-cocoa/70">
+        One line per size, with a comma between each column. The first line is
+        the heading. Leave it empty to hide the size guide.
+      </p>
+      <textarea
+        className={`${input} mt-3 font-mono text-sm`}
+        rows={8}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={
+          "Size, Bust, Waist, Hips\nS, (your measurements here)\nM, (your measurements here)"
+        }
+      />
+      <button
+        onClick={save}
+        disabled={busy}
+        className="foil mt-4 rounded-full px-6 py-3 text-sm font-semibold text-cream disabled:opacity-50"
+      >
+        {busy ? "Saving..." : "Save size guide"}
+      </button>
+      {msg && <p className="mt-3 text-sm">{msg}</p>}
+    </section>
+  );
+}
+
 function Delivery() {
   const [fees, setFees] = useState(null); // text values, so typing feels natural
   const [freeAbove, setFreeAbove] = useState("0");
@@ -242,6 +305,7 @@ export default function Settings() {
       <div className="space-y-5">
         <Alerts />
         <Delivery />
+        <SizeGuideEditor />
       </div>
     </SellerLayout>
   );

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { API } from "../lib/api";
 import { useCart } from "../lib/cartContext";
+import { BRAND, waLink } from "../lib/brand";
 import CheckoutSheet from "./CheckoutSheet";
 
 // What changed since the customer added things, in plain words
@@ -28,8 +29,17 @@ function describeChanges(items, fresh) {
 
 export default function CartDrawer() {
   const {
-    items, total, count, drawerOpen, closeCart, setQty, remove, refresh,
-    checkoutOpen, closeCheckout, startCheckout,
+    items,
+    total,
+    count,
+    drawerOpen,
+    closeCart,
+    setQty,
+    remove,
+    refresh,
+    checkoutOpen,
+    closeCheckout,
+    startCheckout,
   } = useCart();
   const [notice, setNotice] = useState("");
 
@@ -45,7 +55,9 @@ export default function CartDrawer() {
     const current = itemsRef.current;
     if (current.length === 0) return;
     let cancelled = false;
-    fetch(`${API}/api/products/cart-items?ids=${current.map((i) => i.variantId).join(",")}`)
+    fetch(
+      `${API}/api/products/cart-items?ids=${current.map((i) => i.variantId).join(",")}`,
+    )
       .then((r) => (r.ok ? r.json() : null))
       .then((fresh) => {
         if (cancelled || !fresh) return;
@@ -78,7 +90,10 @@ export default function CartDrawer() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <div className="absolute inset-0 bg-cocoa/50 backdrop-blur-sm" onClick={closeCart} />
+            <div
+              className="absolute inset-0 bg-cocoa/50 backdrop-blur-sm"
+              onClick={closeCart}
+            />
             <motion.aside
               role="dialog"
               aria-modal="true"
@@ -91,20 +106,32 @@ export default function CartDrawer() {
             >
               <div className="flex items-center justify-between border-b border-cocoa/10 px-6 py-5">
                 <h2 className="font-display text-2xl font-bold">
-                  Your bag {count > 0 && <span className="text-tan">({count})</span>}
+                  Your bag{" "}
+                  {count > 0 && <span className="text-tan">({count})</span>}
                 </h2>
-                <button onClick={closeCart} className="text-sm underline underline-offset-4">
+                <button
+                  onClick={closeCart}
+                  className="text-sm underline underline-offset-4"
+                >
                   Close
                 </button>
               </div>
 
               <div className="flex-1 overflow-y-auto px-6 py-4">
-                {notice && <p className="mb-4 rounded-2xl bg-sand/70 p-3 text-sm">{notice}</p>}
+                {notice && (
+                  <p className="mb-4 rounded-2xl bg-sand/70 p-3 text-sm">
+                    {notice}
+                  </p>
+                )}
 
                 {items.length === 0 ? (
                   <div className="mt-16 text-center">
-                    <p className="font-display text-2xl font-bold">Your bag is empty</p>
-                    <p className="mt-2 text-sm text-cocoa/70">Find something you love.</p>
+                    <p className="font-display text-2xl font-bold">
+                      Your bag is empty
+                    </p>
+                    <p className="mt-2 text-sm text-cocoa/70">
+                      Find something you love.
+                    </p>
                     <Link
                       to="/shop"
                       onClick={closeCart}
@@ -117,19 +144,38 @@ export default function CartDrawer() {
                   <ul className="divide-y divide-cocoa/10">
                     {items.map((i) => (
                       <li key={i.variantId} className="flex gap-4 py-4">
-                        <Link to={`/p/${i.slug}`} onClick={closeCart} className="shrink-0">
-                          <div className="h-28 w-22 overflow-hidden rounded-xl bg-sand" style={{ width: "5.5rem" }}>
-                            {i.image && <img src={i.image} alt={i.name} className="h-full w-full object-cover" />}
+                        <Link
+                          to={`/p/${i.slug}`}
+                          onClick={closeCart}
+                          className="shrink-0"
+                        >
+                          <div
+                            className="h-28 w-22 overflow-hidden rounded-xl bg-sand"
+                            style={{ width: "5.5rem" }}
+                          >
+                            {i.image && (
+                              <img
+                                src={i.image}
+                                alt={i.name}
+                                className="h-full w-full object-cover"
+                              />
+                            )}
                           </div>
                         </Link>
                         <div className="flex min-w-0 flex-1 flex-col">
-                          <Link to={`/p/${i.slug}`} onClick={closeCart} className="truncate font-medium">
+                          <Link
+                            to={`/p/${i.slug}`}
+                            onClick={closeCart}
+                            className="truncate font-medium"
+                          >
                             {i.name}
                           </Link>
                           <p className="text-sm text-cocoa/60">
                             Size {i.size} · {i.color}
                           </p>
-                          <p className="mt-1 font-display font-bold">₦{(i.price * i.qty).toLocaleString()}</p>
+                          <p className="mt-1 font-display font-bold">
+                            ₦{(i.price * i.qty).toLocaleString()}
+                          </p>
                           <div className="mt-auto flex items-center justify-between pt-2">
                             <div className="flex items-center gap-3">
                               <button
@@ -140,7 +186,9 @@ export default function CartDrawer() {
                               >
                                 −
                               </button>
-                              <span className="w-4 text-center text-sm">{i.qty}</span>
+                              <span className="w-4 text-center text-sm">
+                                {i.qty}
+                              </span>
                               <button
                                 onClick={() => setQty(i.variantId, i.qty + 1)}
                                 disabled={i.qty >= Math.min(10, i.stock)}
@@ -168,7 +216,9 @@ export default function CartDrawer() {
                 <div className="border-t border-cocoa/10 px-6 py-5">
                   <div className="flex items-baseline justify-between">
                     <span className="text-sm text-cocoa/70">Subtotal</span>
-                    <span className="font-display text-2xl font-bold">₦{total.toLocaleString()}</span>
+                    <span className="font-display text-2xl font-bold">
+                      ₦{total.toLocaleString()}
+                    </span>
                   </div>
                   <button
                     onClick={startCheckout}
@@ -176,6 +226,23 @@ export default function CartDrawer() {
                   >
                     Checkout
                   </button>
+                  <a
+                    href={waLink(
+                      `Hello ${BRAND}, I would like to order:\n` +
+                        items
+                          .map(
+                            (i) =>
+                              `- ${i.name}, Size ${i.size}, ${i.color}, Qty ${i.qty}`,
+                          )
+                          .join("\n") +
+                        `\nSubtotal: ₦${total.toLocaleString()}`,
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 block rounded-full border border-cocoa/30 py-3 text-center text-sm font-semibold"
+                  >
+                    Order this bag on WhatsApp
+                  </a>
                   <button
                     onClick={closeCart}
                     className="mt-3 w-full text-center text-sm underline underline-offset-4"
@@ -189,7 +256,9 @@ export default function CartDrawer() {
         )}
       </AnimatePresence>
 
-      {checkoutOpen && items.length > 0 && <CheckoutSheet items={items} onClose={closeCheckout} />}
+      {checkoutOpen && items.length > 0 && (
+        <CheckoutSheet items={items} onClose={closeCheckout} />
+      )}
     </>
   );
 }
