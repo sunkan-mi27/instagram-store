@@ -62,7 +62,8 @@ export default function OrderComplete() {
           <h1 className="mt-4 font-display text-3xl font-bold">Thank you!</h1>
           <p className="mt-3 text-cocoa/70">
             Your payment of ₦{order.total.toLocaleString()} was received.{" "}
-            {BRAND} will contact you about delivery.
+            {BRAND} will contact you about{" "}
+            {order.deliveryMethod === "PICKUP" ? "your pickup" : "delivery"}.
           </p>
           <ul className="mt-5 w-full space-y-2 text-left text-sm">
             {order.items.map((i, n) => (

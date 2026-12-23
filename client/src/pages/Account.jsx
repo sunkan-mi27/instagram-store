@@ -147,6 +147,7 @@ function ChangePassword() {
 export default function Account() {
   usePageTitle("My account");
   const { customer, ready, logout } = useCustomer();
+  const [showPassword, setShowPassword] = useState(false);
 
   if (!ready)
     return (
@@ -186,16 +187,22 @@ export default function Account() {
         <NotifyButton className="mt-3" label="Turn on notifications" solid />
       </section>
 
-      <div className="mt-8">
-        <ChangePassword />
+      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+        <button
+          onClick={() => setShowPassword((s) => !s)}
+          className="underline underline-offset-4"
+        >
+          {showPassword ? "Hide password settings" : "Change password"}
+        </button>
+        <button onClick={logout} className="underline underline-offset-4">
+          Log out
+        </button>
       </div>
-
-      <button
-        onClick={logout}
-        className="mt-8 text-sm underline underline-offset-4"
-      >
-        Log out
-      </button>
+      {showPassword && (
+        <div className="mt-4">
+          <ChangePassword />
+        </div>
+      )}
     </main>
   );
 }

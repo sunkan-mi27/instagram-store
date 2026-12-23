@@ -90,7 +90,7 @@ export default function SiteLayout() {
         </div>
       )}
 
-      <header className="sticky top-0 z-30 border-b border-cocoa/10 bg-cream/85 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-cocoa/10 bg-cream">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
           <Link to="/" aria-label={BRAND}>
             <img src="/logo-brown.png" alt={BRAND} className="h-12 w-auto" />
