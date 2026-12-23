@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { API } from "../lib/api";
 import {
   BRAND,
   CONTACT_EMAIL,
@@ -48,12 +50,24 @@ export default function SiteLayout() {
   const onProduct = pathname.startsWith("/p/");
   const onShop = pathname === "/shop"; // there the button says Home, everywhere else it says Shop
   const { count, openCart, drawerOpen } = useCart();
+  const [bar, setBar] = useState(
+    "Effortless outfits, so you have nothing to worry about",
+  );
+
+  useEffect(() => {
+    fetch(`${API}/api/settings/announcement`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setBar(d.text))
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="flex min-h-screen flex-col">
-      <div className="bg-cocoa px-4 py-2 text-center text-xs tracking-wide text-cream">
-        Effortless outfits, so you have nothing to worry about
-      </div>
+      {bar && (
+        <div className="bg-cocoa px-4 py-2 text-center text-xs tracking-wide text-cream">
+          {bar}
+        </div>
+      )}
 
       <header className="sticky top-0 z-30 border-b border-cocoa/10 bg-cream/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">

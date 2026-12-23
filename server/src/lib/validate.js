@@ -175,6 +175,7 @@ export const checkoutSchema = z
       .toLowerCase()
       .email("Enter a valid email")
       .max(120),
+    discountCode: z.string().trim().max(30).default(""),
     deliveryMethod: z.enum(["DELIVERY", "PICKUP"]).default("DELIVERY"),
     address: z.string().trim().max(200).default(""),
     city: z.string().trim().max(60).default(""),
@@ -220,4 +221,81 @@ export const deliverySettingsSchema = z
 // The size chart is typed by the seller as lines of comma-separated values
 export const sizeGuideSchema = z.object({
   text: z.string().max(3000, "That is too long"),
+});
+
+export const discountSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(
+        /^[A-Z0-9]{3,20}$/,
+        "Use 3 to 20 letters or numbers, with no spaces",
+      ),
+    type: z.enum(["PERCENT", "FIXED"]),
+    value: z.number().int("Use a whole number").min(1),
+    minSubtotal: z.number().int().min(0).max(100000000).default(0),
+    maxUses: z.number().int().min(1).max(1000000).nullable().default(null),
+    expiresAt: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date")
+      .nullable()
+      .default(null),
+  })
+  .superRefine((v, ctx) => {
+    if (v.type === "PERCENT" && v.value > 90)
+      ctx.addIssue({
+        code: "custom",
+        path: ["value"],
+        message: "Percent must be between 1 and 90",
+      });
+    if (v.type === "FIXED" && (v.value < 100 || v.value > 1000000)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["value"],
+        message: "Amount must be between ₦100 and ₦1,000,000",
+      });
+    }
+    if (
+      v.expiresAt &&
+      Number.isNaN(new Date(`${v.expiresAt}T23:59:59+01:00`).getTime())
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["expiresAt"],
+        message: "Choose a valid date",
+      });
+    }
+  });
+
+export const bannerSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Give the banner a title")
+    .max(60, "Title is too long"),
+  subtitle: z.string().trim().max(120, "Subtitle is too long").default(""),
+  buttonText: z.string().trim().max(24, "Button text is too long").default(""),
+  link: z
+    .string()
+    .trim()
+    .max(200)
+    .refine(
+      (l) => l === "" || l.startsWith("/") || l.startsWith("https://"),
+      "The link must start with / or https://",
+    )
+    .default(""),
+  image: z
+    .string()
+    .max(500)
+    .refine(
+      (u) => u === "" || u.startsWith(imagePrefix()),
+      "Photos must be uploaded through the app",
+    )
+    .default(""),
+});
+
+export const announcementSchema = z.object({
+  text: z.string().trim().max(120, "That is too long"),
 });

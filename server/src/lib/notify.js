@@ -91,7 +91,12 @@ export function orderLines(order) {
 }
 
 function totalsRows(order) {
-  const subtotal = order.total - order.deliveryFee;
+  const subtotal =
+    order.total - order.deliveryFee + (order.discountAmount || 0);
+  const discountRow =
+    order.discountAmount > 0
+      ? `<tr><td colspan="2" style="padding:4px 0;color:#7a6a5e">Discount (${esc(order.discountCode)})</td><td style="text-align:right">-${naira(order.discountAmount)}</td></tr>`
+      : "";
   const delivery =
     order.deliveryMethod === "PICKUP"
       ? "Pickup"
@@ -100,6 +105,7 @@ function totalsRows(order) {
         : naira(order.deliveryFee);
   return (
     `<tr><td colspan="2" style="padding:4px 0;color:#7a6a5e">Items</td><td style="text-align:right">${naira(subtotal)}</td></tr>` +
+    discountRow +
     `<tr><td colspan="2" style="padding:4px 0;color:#7a6a5e">Delivery</td><td style="text-align:right">${delivery}</td></tr>` +
     `<tr><td colspan="2" style="padding:8px 0;font-weight:bold">Total paid</td><td style="text-align:right;font-weight:bold">${naira(order.total)}</td></tr>`
   );

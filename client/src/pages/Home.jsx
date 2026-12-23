@@ -95,6 +95,84 @@ function Hero() {
   );
 }
 
+function Banners() {
+  const [banners, setBanners] = useState([]);
+  useEffect(() => {
+    fetch(`${API}/api/banners`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then(setBanners)
+      .catch(() => {});
+  }, []);
+  if (banners.length === 0) return null;
+
+  return (
+    <section className="mx-auto mt-6 max-w-6xl px-6">
+      <div className="-mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-2 md:mx-0 md:px-0">
+        {banners.map((b) => {
+          const card = (
+            <div className="relative flex aspect-[16/9] items-center overflow-hidden rounded-3xl bg-cocoa text-cream shadow-lg shadow-cocoa/20">
+              {b.image && (
+                <img
+                  src={b.image}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              )}
+              {b.image && (
+                <div className="absolute inset-0 bg-gradient-to-r from-cocoa/85 via-cocoa/45 to-transparent" />
+              )}
+              <div className="relative max-w-[75%] p-6 md:p-10">
+                <h3 className="font-display text-2xl font-bold md:text-4xl">
+                  {b.title}
+                </h3>
+                {b.subtitle && (
+                  <p className="mt-2 text-sm text-cream/80 md:text-base">
+                    {b.subtitle}
+                  </p>
+                )}
+                {b.buttonText && (
+                  <span className="mt-4 inline-block rounded-full bg-cream px-5 py-2 text-sm font-semibold text-cocoa">
+                    {b.buttonText}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+          const size =
+            banners.length === 1
+              ? "w-full"
+              : "w-[88%] shrink-0 snap-center md:w-[48%]";
+          if (b.link.startsWith("/")) {
+            return (
+              <Link key={b.id} to={b.link} className={size}>
+                {card}
+              </Link>
+            );
+          }
+          if (b.link.startsWith("https://")) {
+            return (
+              <a
+                key={b.id}
+                href={b.link}
+                target="_blank"
+                rel="noreferrer"
+                className={size}
+              >
+                {card}
+              </a>
+            );
+          }
+          return (
+            <div key={b.id} className={size}>
+              {card}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function Strip() {
   const words = ["HERSSENTIALS", "EFFORTLESS", "ELEGANT", "YOURS"];
   const row = words.flatMap((w) => [w, "✦"]);
@@ -316,6 +394,7 @@ export default function Home() {
   return (
     <main>
       <Hero />
+      <Banners />
       <Strip />
       <Story />
       <NewIn products={products} />

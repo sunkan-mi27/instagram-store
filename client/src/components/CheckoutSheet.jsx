@@ -28,6 +28,9 @@ export default function CheckoutSheet({ items, onClose }) {
   const [delivery, setDelivery] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [code, setCode] = useState("");
+  const [applied, setApplied] = useState(null); // { code, amount }
+  const [codeMsg, setCodeMsg] = useState("");
 
   useEffect(() => {
     fetch(`${API}/api/settings/delivery`)
@@ -39,8 +42,30 @@ export default function CheckoutSheet({ items, onClose }) {
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
   const fee = feeFor(delivery, method, form.state, subtotal);
-  const total = subtotal + (fee ?? 0);
+  const discount = applied?.amount ?? 0;
+  const total = subtotal - discount + (fee ?? 0);
   const pickup = method === "PICKUP";
+
+  async function applyCode() {
+    setCodeMsg("");
+    try {
+      const res = await fetch(`${API}/api/discounts/check`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotal }),
+      });
+      const data = await res.json();
+      if (data.valid) {
+        setApplied({ code: data.code, amount: data.amount });
+        setCode("");
+      } else {
+        setApplied(null);
+        setCodeMsg(data.message || "That code is not valid");
+      }
+    } catch {
+      setCodeMsg("Could not check the code. Try again.");
+    }
+  }
 
   async function pay() {
     setError("");
@@ -52,6 +77,7 @@ export default function CheckoutSheet({ items, onClose }) {
         body: JSON.stringify({
           ...form,
           deliveryMethod: method,
+          discountCode: applied?.code ?? "",
           items: items.map((i) => ({
             variantId: i.variantId,
             quantity: i.qty,
@@ -180,11 +206,48 @@ export default function CheckoutSheet({ items, onClose }) {
           )}
         </div>
 
+        <div className="mt-4">
+          {applied ? (
+            <p className="flex items-center justify-between rounded-xl bg-sand/60 px-4 py-2.5 text-sm">
+              <span>
+                Code <strong>{applied.code}</strong> applied
+              </span>
+              <button onClick={() => setApplied(null)} className="underline">
+                Remove
+              </button>
+            </p>
+          ) : (
+            <div className="flex gap-2">
+              <input
+                className={field}
+                placeholder="Discount code"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={applyCode}
+                disabled={!code.trim()}
+                className="shrink-0 rounded-xl border border-cocoa/30 px-4 text-sm font-medium disabled:opacity-40"
+              >
+                Apply
+              </button>
+            </div>
+          )}
+          {codeMsg && <p className="mt-2 text-sm text-rose">{codeMsg}</p>}
+        </div>
+
         <div className="mt-5 space-y-1 border-t border-cocoa/10 pt-4 text-sm">
           <div className="flex justify-between">
             <span className="text-cocoa/70">Items</span>
             <span>₦{subtotal.toLocaleString()}</span>
           </div>
+          {discount > 0 && (
+            <div className="flex justify-between">
+              <span className="text-cocoa/70">Discount</span>
+              <span>-₦{discount.toLocaleString()}</span>
+            </div>
+          )}
           <div className="flex justify-between">
             <span className="text-cocoa/70">
               {pickup ? "Pickup" : "Delivery"}

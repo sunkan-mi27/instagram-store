@@ -7,6 +7,7 @@ import { checkoutSchema, firstError } from "../lib/validate.js";
 import { deliveryFee } from "../lib/delivery.js";
 import { loadDelivery } from "../lib/deliveryStore.js";
 import { notifyNewOrder } from "../lib/notify.js";
+import { evaluateDiscount } from "../lib/discount.js";
 
 const router = Router();
 const PAYSTACK = "https://api.paystack.co";
@@ -71,6 +72,12 @@ async function settleOrder(reference) {
       data: { status: "PAID" },
     });
     if (claimed.count === 1) {
+      if (order.discountCode) {
+        await tx.discount.updateMany({
+          where: { code: order.discountCode },
+          data: { usedCount: { increment: 1 } },
+        });
+      }
       for (const item of order.items) {
         const taken = await tx.variant.updateMany({
           where: { id: item.variantId, stock: { gte: item.quantity } },
@@ -167,7 +174,20 @@ router.post("/", checkoutLimiter, async (req, res) => {
           : "We do not deliver to that state yet",
     });
   }
-  const total = subtotal + fee;
+
+  // Optional discount code, checked again here so it cannot be faked from the browser
+  let discountAmount = 0;
+  let discountCode = "";
+  if (customer.discountCode) {
+    const d = await prisma.discount.findUnique({
+      where: { code: customer.discountCode.toUpperCase() },
+    });
+    const r = evaluateDiscount(d, subtotal);
+    if (!r.ok) return res.status(400).json({ message: r.message });
+    discountAmount = r.amount;
+    discountCode = d.code;
+  }
+  const total = subtotal - discountAmount + fee;
   const place =
     customer.deliveryMethod === "PICKUP"
       ? { address: "Store pickup", city: "-", state: "-" }
@@ -180,6 +200,8 @@ router.post("/", checkoutLimiter, async (req, res) => {
       ...customer,
       ...place,
       deliveryFee: fee,
+      discountCode,
+      discountAmount,
       total,
       items: { create: orderItems },
     },
@@ -245,6 +267,7 @@ router.get("/verify/:reference", verifyLimiter, async (req, res) => {
     reference: order.reference,
     status: order.status,
     total: order.total,
+    discountAmount: order.discountAmount,
     deliveryFee: order.deliveryFee,
     deliveryMethod: order.deliveryMethod,
     items: order.items.map((i) => ({

@@ -168,6 +168,48 @@ router.get("/:id", requireAuth, async (req, res) => {
 });
 
 // Seller edits a product: price, stock, photos, hide or show
+// Delete a product. If customers have already ordered it, we hide it instead so her order records stay complete.
+router.delete("/:id", requireAuth, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0)
+    return res.status(400).json({ message: "Invalid id" });
+
+  const product = await prisma.product.findFirst({
+    where: { id, sellerId: req.sellerId },
+    include: { variants: { select: { id: true } } },
+  });
+  if (!product) return res.status(404).json({ message: "Product not found" });
+  const variantIds = product.variants.map((v) => v.id);
+
+  const result = await prisma.$transaction(async (tx) => {
+    // Checkouts nobody finished (over an hour old) should not stop a delete
+    const stale = await tx.order.findMany({
+      where: {
+        status: "PENDING",
+        createdAt: { lt: new Date(Date.now() - 3600000) },
+        items: { some: { variantId: { in: variantIds } } },
+      },
+      select: { id: true },
+    });
+    const staleIds = stale.map((o) => o.id);
+    if (staleIds.length > 0) {
+      await tx.orderItem.deleteMany({ where: { orderId: { in: staleIds } } });
+      await tx.order.deleteMany({ where: { id: { in: staleIds } } });
+    }
+
+    const used = await tx.orderItem.count({
+      where: { variantId: { in: variantIds } },
+    });
+    if (used > 0) {
+      await tx.product.update({ where: { id }, data: { isActive: false } });
+      return "archived";
+    }
+    await tx.product.delete({ where: { id } });
+    return "deleted";
+  });
+  res.json({ result });
+});
+
 router.patch("/:id", requireAuth, async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return res.status(400).json({ message: "Bad product id" });

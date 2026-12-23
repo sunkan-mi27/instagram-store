@@ -66,6 +66,8 @@ model Order {
   total         Int
   deliveryMethod String     @default("DELIVERY")
   deliveryFee   Int         @default(0)
+  discountCode  String      @default("")
+  discountAmount Int        @default(0)
   status        OrderStatus @default(PENDING)
   items         OrderItem[]
   createdAt     DateTime    @default(now())
@@ -96,4 +98,28 @@ model PushSubscription {
   auth      String
   sellerId  Int
   createdAt DateTime @default(now())
+}
+
+model Discount {
+  id          Int       @id @default(autoincrement())
+  code        String    @unique
+  type        String
+  value       Int
+  minSubtotal Int       @default(0)
+  maxUses     Int?
+  usedCount   Int       @default(0)
+  expiresAt   DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+}
+
+model Banner {
+  id         Int      @id @default(autoincrement())
+  title      String
+  subtitle   String   @default("")
+  buttonText String   @default("")
+  link       String   @default("")
+  image      String   @default("")
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
 }

@@ -108,6 +108,66 @@ function Alerts() {
   );
 }
 
+function TopBar() {
+  const [text, setText] = useState(null);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    fetch(`${API}/api/settings/announcement`)
+      .then((r) => r.json())
+      .then((d) => setText(d.text))
+      .catch(() => setMsg("Could not load the top bar."));
+  }, []);
+
+  async function save() {
+    setBusy(true);
+    setMsg("");
+    try {
+      const res = await authFetch("/api/settings/announcement", {
+        method: "PUT",
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json().catch(() => ({}));
+      setMsg(
+        res.ok
+          ? "Saved. It shows at the top of every page."
+          : data.message || "Could not save.",
+      );
+    } catch (e) {
+      setMsg(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (text === null)
+    return <section className={box}>{msg || "Loading..."}</section>;
+  return (
+    <section className={box}>
+      <h2 className="font-display text-xl font-bold">Top bar message</h2>
+      <p className="mt-1 text-sm text-cocoa/70">
+        The thin brown strip above the menu. Good for offers or news. Leave it
+        empty to hide it.
+      </p>
+      <input
+        className={`${input} mt-3`}
+        value={text}
+        maxLength={120}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <button
+        onClick={save}
+        disabled={busy}
+        className="foil mt-4 rounded-full px-6 py-3 text-sm font-semibold text-cream disabled:opacity-50"
+      >
+        {busy ? "Saving..." : "Save message"}
+      </button>
+      {msg && <p className="mt-3 text-sm">{msg}</p>}
+    </section>
+  );
+}
+
 function SizeGuideEditor() {
   const [text, setText] = useState(null);
   const [msg, setMsg] = useState("");
@@ -304,6 +364,7 @@ export default function Settings() {
     <SellerLayout title="Settings" backTo="/seller">
       <div className="space-y-5">
         <Alerts />
+        <TopBar />
         <Delivery />
         <SizeGuideEditor />
       </div>

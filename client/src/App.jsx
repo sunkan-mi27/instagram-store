@@ -14,6 +14,8 @@ import Shop from "./pages/Shop";
 import SiteLayout from "./components/SiteLayout";
 import Settings from "./pages/Settings";
 import Policy from "./pages/Policy";
+import Discounts from "./pages/Discounts";
+import Banners from "./pages/Banners";
 
 export default function App() {
   return (
@@ -33,6 +35,22 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="/seller/login" element={<Login />} />
+        <Route
+          path="/seller/discounts"
+          element={
+            <RequireAuth>
+              <Discounts />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/seller/banners"
+          element={
+            <RequireAuth>
+              <Banners />
+            </RequireAuth>
+          }
+        />
         <Route
           path="/seller/settings"
           element={

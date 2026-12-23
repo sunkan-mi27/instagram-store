@@ -8,6 +8,9 @@ import productRoutes from "./routes/products.js";
 import orderRoutes from "./routes/orders.js";
 import pushRoutes from "./routes/push.js";
 import settingsRoutes from "./routes/settings.js";
+import discountRoutes from "./routes/discounts.js";
+import bannerRoutes from "./routes/banners.js";
+import statsRoutes from "./routes/stats.js";
 
 // Stop right away if the secret is missing. A weak secret means anyone can fake a login.
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -52,6 +55,9 @@ app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/push", pushRoutes);
 app.use("/api/settings", settingsRoutes);
+app.use("/api/discounts", discountRoutes);
+app.use("/api/banners", bannerRoutes);
+app.use("/api/stats", statsRoutes);
 
 app.use((req, res) => res.status(404).json({ message: "Not found" }));
 

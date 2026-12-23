@@ -96,6 +96,12 @@ export default function Orders() {
               </span>
             </p>
 
+            {o.discountAmount > 0 && (
+              <p className="text-xs text-cocoa/60">
+                Code {o.discountCode} took off ₦
+                {o.discountAmount.toLocaleString()}
+              </p>
+            )}
             <div className="mt-3 text-sm text-cocoa/80">
               <p>
                 <a className="underline" href={`tel:${o.customerPhone}`}>
