@@ -16,6 +16,7 @@ import InstallButton from "./InstallButton";
 import InstallPrompt from "./InstallPrompt";
 import CartDrawer from "./CartDrawer";
 import { useCart } from "../lib/cartContext";
+import { useCustomer } from "../lib/customerContext";
 
 function BagIcon({ className = "h-6 w-6" }) {
   return (
@@ -29,6 +30,25 @@ function BagIcon({ className = "h-6 w-6" }) {
     >
       <path d="M5.5 8h13l1 12.5h-15L5.5 8z" strokeLinejoin="round" />
       <path d="M9 8V6.5a3 3 0 0 1 6 0V8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function PersonIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-6 w-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      aria-hidden
+    >
+      <circle cx="12" cy="8" r="3.6" />
+      <path
+        d="M4.5 20c.9-3.6 3.9-5.4 7.5-5.4s6.6 1.8 7.5 5.4"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -50,6 +70,7 @@ export default function SiteLayout() {
   const onProduct = pathname.startsWith("/p/");
   const onShop = pathname === "/shop"; // there the button says Home, everywhere else it says Shop
   const { count, openCart, drawerOpen } = useCart();
+  const { customer } = useCustomer();
   const [bar, setBar] = useState(
     "Effortless outfits, so you have nothing to worry about",
   );
@@ -97,6 +118,16 @@ export default function SiteLayout() {
             >
               TikTok
             </a>
+            <Link
+              to="/account"
+              aria-label={customer ? "My account" : "Sign in"}
+              className="relative p-1"
+            >
+              <PersonIcon />
+              {customer && (
+                <span className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-tan ring-2 ring-cream" />
+              )}
+            </Link>
             <button
               onClick={openCart}
               aria-label={`Open your bag, ${count} item${count === 1 ? "" : "s"}`}

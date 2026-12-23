@@ -4,6 +4,7 @@ import { API } from "../lib/api";
 import { BRAND } from "../lib/brand";
 import usePageTitle from "../hooks/usePageTitle";
 import { useCart } from "../lib/cartContext";
+import NotifyButton from "../components/NotifyButton";
 
 export default function OrderComplete() {
   usePageTitle("Your order");
@@ -78,6 +79,12 @@ export default function OrderComplete() {
               ? "Pickup: we will message you on WhatsApp with the details."
               : `Delivery: ${order.deliveryFee > 0 ? `₦${order.deliveryFee.toLocaleString()}` : "free"}. It takes 3 to 5 days.`}
           </p>
+          <NotifyButton
+            className="mt-5"
+            label="Notify me when it ships"
+            orderReference={order.reference}
+            solid
+          />
           <p className="mt-5 text-xs text-cocoa/50">
             Order reference: {order.reference}
           </p>

@@ -182,24 +182,22 @@ export default function Dashboard() {
           </Link>
 
           <div className="mt-3 grid grid-cols-3 gap-3 text-center text-sm">
-            <Link
-              to="/seller/discounts"
-              className="rounded-2xl border border-cocoa/15 bg-paper/60 py-3"
-            >
-              Discount codes
-            </Link>
-            <Link
-              to="/seller/banners"
-              className="rounded-2xl border border-cocoa/15 bg-paper/60 py-3"
-            >
-              Banners
-            </Link>
-            <Link
-              to="/seller/orders"
-              className="rounded-2xl border border-cocoa/15 bg-paper/60 py-3"
-            >
-              Orders
-            </Link>
+            {[
+              ["/seller/orders", "Orders"],
+              ["/seller/discounts", "Discount codes"],
+              ["/seller/banners", "Banners"],
+              ["/seller/customers", "Customers"],
+              ["/seller/notify", "Notifications"],
+              ["/seller/settings", "Settings"],
+            ].map(([to, label]) => (
+              <Link
+                key={to}
+                to={to}
+                className="rounded-2xl border border-cocoa/15 bg-paper/60 py-3"
+              >
+                {label}
+              </Link>
+            ))}
           </div>
 
           {products.length === 0 ? (

@@ -68,9 +68,13 @@ model Order {
   deliveryFee   Int         @default(0)
   discountCode  String      @default("")
   discountAmount Int        @default(0)
+  customerId    Int?
+  pushEndpoint  String?
   status        OrderStatus @default(PENDING)
   items         OrderItem[]
   createdAt     DateTime    @default(now())
+
+  @@index([customerId])
 }
 
 model OrderItem {
@@ -121,5 +125,23 @@ model Banner {
   link       String   @default("")
   image      String   @default("")
   isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}
+
+model Customer {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String
+  phone        String   @default("")
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model CustomerPush {
+  id         Int      @id @default(autoincrement())
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  customerId Int?
   createdAt  DateTime @default(now())
 }

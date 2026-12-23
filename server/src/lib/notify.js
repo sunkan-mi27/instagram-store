@@ -27,34 +27,68 @@ function setupPush() {
   return true;
 }
 
-// Returns how many phones got the alert
+// Sends to a list of saved phones, 50 at a time. Returns how many got it.
+async function deliver(subs, payload, table) {
+  let sent = 0;
+  for (let i = 0; i < subs.length; i += 50) {
+    await Promise.all(
+      subs.slice(i, i + 50).map(async (s) => {
+        try {
+          await sendNotification(
+            { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+            JSON.stringify(payload),
+          );
+          sent += 1;
+        } catch (err) {
+          // 404/410 means that phone turned alerts off or removed the app
+          if (err.statusCode === 404 || err.statusCode === 410) {
+            await prisma[table].delete({ where: { id: s.id } }).catch(() => {});
+          } else {
+            console.error("Push failed:", err.statusCode || err.message);
+          }
+        }
+      }),
+    );
+  }
+  return sent;
+}
+
+// Returns how many of the seller's phones got the alert
 export async function pushToSellers(sellerIds, payload) {
   if (!setupPush()) return 0;
   const subs = await prisma.pushSubscription.findMany({
     where: { sellerId: { in: sellerIds } },
   });
-  let sent = 0;
-  await Promise.all(
-    subs.map(async (s) => {
-      try {
-        await sendNotification(
-          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          JSON.stringify(payload),
-        );
-        sent += 1;
-      } catch (err) {
-        // 404/410 means that phone turned alerts off or removed the app
-        if (err.statusCode === 404 || err.statusCode === 410) {
-          await prisma.pushSubscription
-            .delete({ where: { id: s.id } })
-            .catch(() => {});
-        } else {
-          console.error("Push failed:", err.statusCode || err.message);
-        }
-      }
-    }),
+  return deliver(subs, payload, "pushSubscription");
+}
+
+// Customers who said yes to notifications. `where` picks who (everyone, or one order's owner).
+export async function pushToCustomers(where, payload) {
+  if (!setupPush()) return 0;
+  const subs = await prisma.customerPush.findMany({ where });
+  return deliver(subs, payload, "customerPush");
+}
+
+const STATUS_TEXT = {
+  PROCESSING: "Your order is being packed.",
+  SHIPPED: "Your order is on its way.",
+  DELIVERED: "Your order has been delivered. Enjoy!",
+  CANCELLED: "Your order was cancelled. Message us if you have questions.",
+};
+
+// Tell the customer when she changes their order status
+export async function notifyOrderStatus(order) {
+  const body = STATUS_TEXT[order.status];
+  if (!body) return 0;
+  const who = [
+    ...(order.pushEndpoint ? [{ endpoint: order.pushEndpoint }] : []),
+    ...(order.customerId ? [{ customerId: order.customerId }] : []),
+  ];
+  if (who.length === 0) return 0;
+  return pushToCustomers(
+    { OR: who },
+    { title: "Herssentials", body, url: "/account" },
   );
-  return sent;
 }
 
 /* ---------- Email (Resend) ---------- */

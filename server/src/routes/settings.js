@@ -3,10 +3,12 @@ import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
 import {
   announcementSchema,
+  checkoutSettingsSchema,
   deliverySettingsSchema,
   sizeGuideSchema,
   firstError,
 } from "../lib/validate.js";
+import { loadCheckout } from "../lib/checkoutSettings.js";
 import { loadDelivery } from "../lib/deliveryStore.js";
 
 const router = Router();
@@ -27,6 +29,24 @@ router.put("/delivery", requireAuth, async (req, res) => {
     create: { key: "delivery", value: parsed.data },
   });
   res.json(await loadDelivery());
+});
+
+// Must customers have an account to check out?
+router.get("/checkout", async (req, res) => {
+  res.set("Cache-Control", "public, max-age=30");
+  res.json(await loadCheckout());
+});
+
+router.put("/checkout", requireAuth, async (req, res) => {
+  const parsed = checkoutSettingsSchema.safeParse(req.body);
+  if (!parsed.success)
+    return res.status(400).json({ message: firstError(parsed.error) });
+  await prisma.setting.upsert({
+    where: { key: "checkout" },
+    update: { value: parsed.data },
+    create: { key: "checkout", value: parsed.data },
+  });
+  res.json(parsed.data);
 });
 
 // The thin bar at the top of every customer page (empty text hides it)

@@ -299,3 +299,62 @@ export const bannerSchema = z.object({
 export const announcementSchema = z.object({
   text: z.string().trim().max(120, "That is too long"),
 });
+
+const password = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(72, "Password is too long");
+
+export const customerRegisterSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name").max(80),
+  email: z.string().trim().toLowerCase().email("Enter a valid email").max(120),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(\+?[0-9][0-9\s-]{6,17})?$/, "Enter a valid phone number")
+    .default(""),
+  password,
+});
+
+export const customerLoginSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter a valid email").max(120),
+  password: z.string().min(1, "Enter your password").max(72),
+});
+
+export const passwordChangeSchema = z.object({
+  current: z.string().min(1).max(72),
+  next: password,
+});
+
+export const checkoutSettingsSchema = z.object({ requireAccount: z.boolean() });
+
+export const customerPushSchema = z.object({
+  endpoint: z.string().url().max(1000).startsWith("https://"),
+  keys: z.object({
+    p256dh: z.string().min(10).max(300),
+    auth: z.string().min(10).max(300),
+  }),
+  orderReference: z.string().trim().max(60).optional(),
+});
+
+export const broadcastSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Write a title")
+    .max(50, "Title is too long (50 letters at most)"),
+  body: z
+    .string()
+    .trim()
+    .min(1, "Write a message")
+    .max(120, "Message is too long (120 letters at most)"),
+  url: z
+    .string()
+    .trim()
+    .max(200)
+    .refine(
+      (u) => u === "" || u.startsWith("/"),
+      "The link must start with /, for example /shop",
+    )
+    .default(""),
+});

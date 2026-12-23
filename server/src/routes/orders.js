@@ -6,7 +6,9 @@ import { requireAuth } from "../middleware/auth.js";
 import { checkoutSchema, firstError } from "../lib/validate.js";
 import { deliveryFee } from "../lib/delivery.js";
 import { loadDelivery } from "../lib/deliveryStore.js";
-import { notifyNewOrder } from "../lib/notify.js";
+import { notifyNewOrder, notifyOrderStatus } from "../lib/notify.js";
+import { optionalCustomer } from "../lib/customerAuth.js";
+import { loadCheckout } from "../lib/checkoutSettings.js";
 import { evaluateDiscount } from "../lib/discount.js";
 
 const router = Router();
@@ -112,11 +114,17 @@ async function settleOrder(reference) {
 }
 
 // Customer starts checkout
-router.post("/", checkoutLimiter, async (req, res) => {
+router.post("/", checkoutLimiter, optionalCustomer, async (req, res) => {
   if (!process.env.PAYSTACK_SECRET_KEY) {
     return res.status(503).json({
       message: "Payments are not set up yet. Please message the seller.",
     });
+  }
+  const rules = await loadCheckout();
+  if (rules.requireAccount && !req.customerId) {
+    return res
+      .status(401)
+      .json({ message: "Please sign in to check out", code: "LOGIN_REQUIRED" });
   }
   const parsed = checkoutSchema.safeParse(req.body);
   if (!parsed.success)
@@ -202,6 +210,7 @@ router.post("/", checkoutLimiter, async (req, res) => {
       deliveryFee: fee,
       discountCode,
       discountAmount,
+      customerId: req.customerId,
       total,
       items: { create: orderItems },
     },
@@ -311,6 +320,10 @@ router.patch("/:id", requireAuth, async (req, res) => {
     data: { status },
     include: { items: true },
   });
+  // Let the customer know, if they said yes to notifications. Never blocks her update.
+  notifyOrderStatus(updated).catch((err) =>
+    console.error("Customer alert failed:", err.message),
+  );
   res.json(updated);
 });
 

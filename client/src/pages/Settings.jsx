@@ -108,6 +108,55 @@ function Alerts() {
   );
 }
 
+function CheckoutRules() {
+  const [required, setRequired] = useState(null);
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    fetch(`${API}/api/settings/checkout`)
+      .then((r) => r.json())
+      .then((d) => setRequired(d.requireAccount))
+      .catch(() => setMsg("Could not load this setting."));
+  }, []);
+
+  async function change(value) {
+    setMsg("");
+    const res = await authFetch("/api/settings/checkout", {
+      method: "PUT",
+      body: JSON.stringify({ requireAccount: value }),
+    });
+    if (res.ok) {
+      setRequired(value);
+      setMsg("Saved.");
+    } else setMsg("Could not save.");
+  }
+
+  if (required === null)
+    return <section className={box}>{msg || "Loading..."}</section>;
+  return (
+    <section className={box}>
+      <h2 className="font-display text-xl font-bold">Checkout</h2>
+      <label className="mt-3 flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          checked={required}
+          onChange={(e) => change(e.target.checked)}
+          className="mt-0.5 h-5 w-5"
+        />
+        <span>
+          Customers must have an account to check out
+          <span className="mt-1 block text-xs text-cocoa/60">
+            Off means guests can buy too, and are still invited to create an
+            account. Many shoppers leave when forced to sign up, so I suggest
+            leaving this off.
+          </span>
+        </span>
+      </label>
+      {msg && <p className="mt-3 text-sm">{msg}</p>}
+    </section>
+  );
+}
+
 function TopBar() {
   const [text, setText] = useState(null);
   const [msg, setMsg] = useState("");
@@ -364,6 +413,7 @@ export default function Settings() {
     <SellerLayout title="Settings" backTo="/seller">
       <div className="space-y-5">
         <Alerts />
+        <CheckoutRules />
         <TopBar />
         <Delivery />
         <SizeGuideEditor />

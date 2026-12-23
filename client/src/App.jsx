@@ -16,6 +16,9 @@ import Settings from "./pages/Settings";
 import Policy from "./pages/Policy";
 import Discounts from "./pages/Discounts";
 import Banners from "./pages/Banners";
+import Account from "./pages/Account";
+import Notify from "./pages/Notify";
+import Customers from "./pages/Customers";
 
 export default function App() {
   return (
@@ -26,6 +29,7 @@ export default function App() {
         <Route element={<SiteLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
+          <Route path="/account" element={<Account />} />
           <Route path="/delivery" element={<Policy slug="delivery" />} />
           <Route path="/returns" element={<Policy slug="returns" />} />
           <Route path="/privacy" element={<Policy slug="privacy" />} />
@@ -40,6 +44,22 @@ export default function App() {
           element={
             <RequireAuth>
               <Discounts />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/seller/notify"
+          element={
+            <RequireAuth>
+              <Notify />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/seller/customers"
+          element={
+            <RequireAuth>
+              <Customers />
             </RequireAuth>
           }
         />
