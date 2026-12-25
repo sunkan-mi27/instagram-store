@@ -10,4 +10,4 @@ export const tiktokLink = `https://www.tiktok.com/@${TIKTOK}`;
 export const waLink = (
   text = `Hello ${BRAND}, I would like to ask about an outfit.`,
 ) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
-export const CONTACT_EMAIL = "Heressentials@gmail.com";
+export const CONTACT_EMAIL = "Herssentials@gmail.com";
